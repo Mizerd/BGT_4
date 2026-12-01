@@ -1,0 +1,11 @@
+node_modules/
+artifacts/
+cache/
+coverage/
+.env
+.env.*
+!.env.example
+deployments/*.json
+reports/latest/
+*.log
+.DS_Store
