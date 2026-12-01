@@ -34,6 +34,17 @@ contract TrustEscrow {
     error TransferFailed();
     error ReentrantCall();
 
+    event JobCreated(
+        uint256 indexed jobId,
+        address indexed client,
+        address indexed freelancer,
+        address arbitrator,
+        uint256 amount,
+        uint256 deliveryDeadline,
+        uint256 reviewPeriod,
+        string title
+    );
+
     uint256 public constant MAX_TITLE_BYTES = 120;
     uint256 public constant MAX_DELIVERY_DELAY = 365 days;
     uint256 public constant MAX_REVIEW_PERIOD = 30 days;
@@ -45,6 +56,39 @@ contract TrustEscrow {
     uint256 public totalLocked;
     uint256 public totalWithdrawable;
     bool private withdrawing;
+
+    function createJob(
+        address freelancer,
+        address arbitrator,
+        string calldata title,
+        uint256 deliveryDeadline,
+        uint256 reviewPeriod
+    ) external payable returns (uint256 jobId) {
+        if (
+            freelancer == address(0) || arbitrator == address(0) ||
+            freelancer == msg.sender || arbitrator == msg.sender || freelancer == arbitrator
+        ) revert InvalidParticipants();
+        if (bytes(title).length == 0 || bytes(title).length > MAX_TITLE_BYTES) revert InvalidTitle();
+        if (msg.value == 0) revert InvalidAmount();
+        if (
+            deliveryDeadline <= block.timestamp ||
+            deliveryDeadline - block.timestamp > MAX_DELIVERY_DELAY
+        ) revert InvalidDeadline();
+        if (reviewPeriod == 0 || reviewPeriod > MAX_REVIEW_PERIOD) revert InvalidReviewPeriod();
+
+        jobId = jobCount++;
+        Job storage job = jobs[jobId];
+        job.client = msg.sender;
+        job.freelancer = freelancer;
+        job.arbitrator = arbitrator;
+        job.amount = msg.value;
+        job.deliveryDeadline = deliveryDeadline;
+        job.reviewPeriod = reviewPeriod;
+        job.title = title;
+        totalLocked += msg.value;
+
+        emit JobCreated(jobId, msg.sender, freelancer, arbitrator, msg.value, deliveryDeadline, reviewPeriod, title);
+    }
 
     function getJob(uint256 jobId) external view returns (Job memory) {
         return _getJob(jobId);
