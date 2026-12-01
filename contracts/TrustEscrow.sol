@@ -50,6 +50,7 @@ contract TrustEscrow {
     event JobCancelled(uint256 indexed jobId, address indexed client, uint256 amount);
     event DisputeOpened(uint256 indexed jobId, address indexed openedBy, uint256 disputeDeadline);
     event DisputeResolved(uint256 indexed jobId, uint256 freelancerAmount, uint256 clientAmount);
+    event DisputeExpired(uint256 indexed jobId, address indexed caller, uint256 freelancerAmount, uint256 clientAmount);
     event Withdrawal(address indexed account, uint256 amount);
 
     uint256 public constant MAX_TITLE_BYTES = 120;
@@ -173,10 +174,22 @@ contract TrustEscrow {
         Job storage job = _getJob(jobId);
         if (msg.sender != job.arbitrator) revert Unauthorized();
         _requireState(job, State.Disputed);
+        if (block.timestamp > job.disputeDeadline) revert DeadlinePassed();
         if (freelancerAmount > job.amount) revert InvalidAllocation();
 
         _settle(job, State.Resolved, freelancerAmount);
         emit DisputeResolved(jobId, freelancerAmount, job.amount - freelancerAmount);
+    }
+
+    function expireDispute(uint256 jobId) external {
+        Job storage job = _getJob(jobId);
+        if (msg.sender != job.client && msg.sender != job.freelancer) revert Unauthorized();
+        _requireState(job, State.Disputed);
+        if (block.timestamp <= job.disputeDeadline) revert DeadlineNotReached();
+
+        uint256 freelancerAmount = job.amount / 2;
+        _settle(job, State.Resolved, freelancerAmount);
+        emit DisputeExpired(jobId, msg.sender, freelancerAmount, job.amount - freelancerAmount);
     }
 
     function withdraw() external {
