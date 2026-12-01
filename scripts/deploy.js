@@ -1,5 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const { ethers, artifacts, network } = require("hardhat");
 
 async function deploy() {
@@ -19,6 +21,14 @@ async function deploy() {
   if (isSepolia && await ethers.provider.getBalance(client.address) === 0n) {
     throw new Error("The deployment account needs Sepolia test ETH.");
   }
+  const projectRoot = path.join(__dirname, "..");
+  const sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: projectRoot, encoding: "utf8" }).trim();
+  const sourceDirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
+    cwd: projectRoot, encoding: "utf8"
+  }).trim().length > 0;
+  const sourceHash = createHash("sha256")
+    .update(fs.readFileSync(path.join(projectRoot, "contracts", "TrustEscrow.sol"))).digest("hex");
+  const { abi, deployedBytecode } = await artifacts.readArtifact("TrustEscrow");
   const factory = await ethers.getContractFactory("TrustEscrow", client);
   const contract = await factory.deploy();
   const receipt = await contract.deploymentTransaction().wait(isSepolia ? 2 : 1);
@@ -29,7 +39,8 @@ async function deploy() {
     outsider: outsider.address
   };
 
-  const { abi } = await artifacts.readArtifact("TrustEscrow");
+  const runtimeCode = await ethers.provider.getCode(await contract.getAddress());
+  if (runtimeCode !== deployedBytecode) throw new Error("Deployed code differs from the compiled contract.");
   const metadata = {
     contractName: "TrustEscrow",
     address: await contract.getAddress(),
@@ -38,6 +49,11 @@ async function deploy() {
     deployer: client.address,
     deploymentTransaction: receipt.hash,
     blockNumber: receipt.blockNumber,
+    blockHash: receipt.blockHash,
+    sourceCommit,
+    sourceDirty,
+    sourceHash,
+    runtimeCodeHash: ethers.keccak256(runtimeCode),
     participants,
     abi
   };
