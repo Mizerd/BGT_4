@@ -8,8 +8,7 @@
     "compile": "hardhat compile",
     "test": "hardhat test",
     "node": "hardhat node --hostname 127.0.0.1",
-    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
-    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia"
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.1.2",
