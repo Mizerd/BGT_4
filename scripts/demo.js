@@ -52,19 +52,28 @@ async function main() {
   assert.equal((await contract.getJob(1)).state, 4n);
   assert.equal(await contract.balances(client.address), amount);
 
+  await confirmed("Create third job", contract.createJob(
+    freelancer.address, arbitrator.address, "Logotipo eskizai", timestamp + 86400, 3600,
+    { value: amount }
+  ));
+  await confirmed("Accept third job", contract.connect(freelancer).acceptJob(2));
+  await confirmed("Freelancer refunds client", contract.connect(freelancer).refundClient(2));
+  assert.equal((await contract.getJob(2)).state, 4n);
+  assert.equal(await contract.balances(client.address), amount * 2n);
+
   const clientBefore = await ethers.provider.getBalance(client.address);
   const refund = await confirmed("Withdraw refund", contract.withdraw());
   const clientAfter = await ethers.provider.getBalance(client.address);
-  assert.equal(clientAfter - clientBefore + refund.fee, amount);
+  assert.equal(clientAfter - clientBefore + refund.fee, amount * 2n);
   assert.equal(await contract.totalLocked(), 0n);
   assert.equal(await contract.totalWithdrawable(), 0n);
   assert.equal(await ethers.provider.getBalance(await contract.getAddress()), 0n);
 
   console.table({
     completedJobs: 1,
-    cancelledJobs: 1,
+    cancelledJobs: 2,
     freelancerPaymentWei: amount.toString(),
-    clientRefundWei: amount.toString(),
+    clientRefundWei: (amount * 2n).toString(),
     remainingContractWei: "0"
   });
 }
