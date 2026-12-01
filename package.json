@@ -16,7 +16,8 @@
     "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
     "check:local": "hardhat run scripts/check-deployment.js --network localhost",
     "check:sepolia": "hardhat run scripts/check-deployment.js --network sepolia",
-    "export:abi": "hardhat run scripts/export-abi.js"
+    "export:abi": "hardhat run scripts/export-abi.js",
+    "gas": "hardhat run scripts/gas.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.1.2",
