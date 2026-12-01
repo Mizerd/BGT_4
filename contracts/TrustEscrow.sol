@@ -49,6 +49,7 @@ contract TrustEscrow {
     event WorkSubmitted(uint256 indexed jobId, address indexed freelancer, bytes32 workHash, uint256 reviewDeadline);
     event JobCompleted(uint256 indexed jobId, address indexed freelancer, uint256 amount);
     event JobCancelled(uint256 indexed jobId, address indexed client, uint256 amount);
+    event ClientRefunded(uint256 indexed jobId, address indexed freelancer, uint256 amount);
     event DisputeOpened(uint256 indexed jobId, address indexed openedBy, uint256 disputeDeadline);
     event DisputeResolved(uint256 indexed jobId, uint256 freelancerAmount, uint256 clientAmount);
     event DisputeExpired(uint256 indexed jobId, address indexed caller, uint256 freelancerAmount, uint256 clientAmount);
@@ -149,6 +150,19 @@ contract TrustEscrow {
 
         _settle(job, State.Cancelled, 0);
         emit JobCancelled(jobId, job.client, job.amount);
+    }
+
+    function refundClient(uint256 jobId) external {
+        Job storage job = _getJob(jobId);
+        if (msg.sender != job.freelancer) revert Unauthorized();
+        State state = job.state;
+        if (
+            state != State.Funded && state != State.InProgress &&
+            state != State.Submitted && state != State.Disputed
+        ) revert InvalidState();
+
+        _settle(job, State.Cancelled, 0);
+        emit ClientRefunded(jobId, msg.sender, job.amount);
     }
 
     function claimAfterDeadline(uint256 jobId) external {
