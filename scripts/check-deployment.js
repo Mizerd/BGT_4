@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { createHash } = require("node:crypto");
 const { ethers, artifacts } = require("hardhat");
 
 async function checkDeployment() {
@@ -21,6 +22,11 @@ async function checkDeployment() {
   }
   if (JSON.stringify(metadata.abi) !== JSON.stringify(artifact.abi)) {
     throw new Error("The saved ABI differs from the compiled contract.");
+  }
+  const sourceHash = createHash("sha256")
+    .update(fs.readFileSync(path.join(__dirname, "..", "contracts", "TrustEscrow.sol"))).digest("hex");
+  if (metadata.sourceHash !== sourceHash) {
+    throw new Error("The saved source hash differs from the current Solidity source.");
   }
   const receipt = await ethers.provider.getTransactionReceipt(metadata.deploymentTransaction);
   if (!receipt || receipt.status !== 1 || receipt.contractAddress !== address ||
