@@ -87,3 +87,71 @@ stateDiagram-v2
 
 `Completed`, `Cancelled` ir `Resolved` yra galutinės būsenos. Užbaigus darbą
 įmoka perkeliama iš `totalLocked` į asmeninius `balances`; iš jų lėšos atsiimamos.
+
+## 4. Paleidimas
+
+Reikia Node.js 24 ir npm. Komandos vykdomos projekto aplanke:
+
+```sh
+npm ci
+npm run compile
+npm test
+```
+
+Vietinis mazgas pirmame terminale:
+
+```sh
+npm run node
+```
+
+Diegimas ir demonstracija kitame terminale:
+
+```sh
+npm run deploy:local
+npm run demo:local
+```
+
+| Parametras | Reikšmė |
+|---|---|
+| RPC / chain ID | `http://127.0.0.1:8545` / `31337` |
+| Paskyros | Mazgo paskyros 0–3: užsakovas, vykdytojas, arbitras, pašalinis dalyvis. |
+| Sutarties adresas ir ABI | Sukuriami `deployments/31337.json`; šį failą skaito būsima sąsaja. |
+| Įrankiai | Node.js 24, Hardhat 2.30.0, ethers 6.17.0, Solidity 0.8.28. |
+
+Demonstracija pati įdiegia naują sutartį ir atnaujina vietinį diegimo failą.
+Pradėti iš naujo: sustabdyti mazgą, paleisti jį ir pakartoti diegimą.
+`npm run demo` tą patį scenarijų vykdo atskirame laikiname tinkle.
+
+## 5. Veiksmai ir patikra
+
+| Veiksmas | Sutarties funkcija | Leidžiama būsena |
+|---|---|---|
+| Sukurti ir finansuoti | `createJob(...)` + ETH | Naujas darbas |
+| Priimti / pateikti rezultatą | `acceptJob` / `submitWork` | `Funded` / `InProgress` |
+| Patvirtinti rezultatą | `approveWork` | `Submitted` |
+| Atšaukti | `cancelJob` | `Funded` |
+| Susigrąžinti vėluojančio darbo įmoką | `refundExpiredJob` | `InProgress`, terminas pasibaigęs |
+| Gauti mokėjimą nesulaukus atsakymo | `claimAfterDeadline` | `Submitted`, peržiūros terminas pasibaigęs |
+| Pradėti / išspręsti ginčą | `openDispute` / `resolveDispute` | `Submitted` / `Disputed` |
+| Atsiimti priskirtas lėšas | `withdraw` | Teigiamas asmeninis `balances` likutis |
+| Skaityti darbą / apskaitą | `getJob`, `jobCount`, `balances`, `totalLocked`, `totalWithdrawable` | Skaitymas be transakcijos |
+
+Peržiūros laikotarpis pasirenkamas nuo 1 sekundės iki 30 dienų, darbo terminas –
+ne daugiau kaip 365 dienos nuo sukūrimo. Pavadinimas: 1–120 UTF-8 baitų.
+Svarbūs pokyčiai registruojami įvykiais: `JobCreated`, `JobAccepted`, `WorkSubmitted`,
+`JobCompleted`, `JobCancelled`, `DisputeOpened`, `DisputeResolved`, `Withdrawal`.
+
+| Testų grupė | Kas tikrinama | Praėjo |
+|---|---|---:|
+| Paslaugos eiga | Sėkminga eiga, įvykiai, atsiėmimas, dvigubas mokėjimas, keli darbai | 4/4 |
+| Atšaukimas ir grąžinimas | Atšaukimas, grąža po termino, per ankstyva grąža | 4/4 |
+| Dalyvių teisės | Netinkami adresai, pašalinio asmens veiksmai, svetimos lėšos | 6/6 |
+| Terminų ribos | Paskutinė leistina sekundė ir pirma sekundė po termino | 7/7 |
+| Ginčų sprendimas | Paskirstymas, per didelė suma, pakartotinis sprendimas | 4/4 |
+
+Iš viso 25/25. Kiekvienas atmetimo testas palygina darbo laukus, apskaitą,
+dalyvių kreditus ir sutarties likutį prieš ir po nesėkmingos transakcijos.
+
+Vietinė demonstracija patikrino 0,01 ETH mokėjimą, tokios pat įmokos grąžinimą ir
+pašalinio dalyvio atmetimą nekeičiant darbo bei apskaitos. Po abiejų atsiėmimų
+sutarties likutis – 0 wei. Piniginės likučio patikra atskirai įskaičiuoja gas mokestį.
