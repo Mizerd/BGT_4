@@ -44,6 +44,8 @@ contract TrustEscrow {
         uint256 reviewPeriod,
         string title
     );
+    event JobAccepted(uint256 indexed jobId, address indexed freelancer);
+    event WorkSubmitted(uint256 indexed jobId, address indexed freelancer, bytes32 workHash, uint256 reviewDeadline);
 
     uint256 public constant MAX_TITLE_BYTES = 120;
     uint256 public constant MAX_DELIVERY_DELAY = 365 days;
@@ -88,6 +90,29 @@ contract TrustEscrow {
         totalLocked += msg.value;
 
         emit JobCreated(jobId, msg.sender, freelancer, arbitrator, msg.value, deliveryDeadline, reviewPeriod, title);
+    }
+
+    function acceptJob(uint256 jobId) external {
+        Job storage job = _getJob(jobId);
+        if (msg.sender != job.freelancer) revert Unauthorized();
+        _requireState(job, State.Funded);
+        if (block.timestamp > job.deliveryDeadline) revert DeadlinePassed();
+
+        job.state = State.InProgress;
+        emit JobAccepted(jobId, msg.sender);
+    }
+
+    function submitWork(uint256 jobId, bytes32 workHash) external {
+        Job storage job = _getJob(jobId);
+        if (msg.sender != job.freelancer) revert Unauthorized();
+        _requireState(job, State.InProgress);
+        if (block.timestamp > job.deliveryDeadline) revert DeadlinePassed();
+        if (workHash == bytes32(0)) revert InvalidWorkHash();
+
+        job.workHash = workHash;
+        job.reviewDeadline = block.timestamp + job.reviewPeriod;
+        job.state = State.Submitted;
+        emit WorkSubmitted(jobId, msg.sender, workHash, job.reviewDeadline);
     }
 
     function getJob(uint256 jobId) external view returns (Job memory) {
