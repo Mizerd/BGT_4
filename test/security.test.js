@@ -1,6 +1,6 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
-const { setup, createJob, submitJob, snapshot } = require("./helpers/escrow");
+const { State, setup, createJob, submitJob, snapshot } = require("./helpers/escrow");
 
 describe("Lėšų gavėjo elgsena", function () {
   let context;
@@ -19,6 +19,16 @@ describe("Lėšų gavėjo elgsena", function () {
     await receiver.submitWork(id, workHash);
     await escrow.connect(client).approveWork(id);
     return { receiver, id, amount };
+  }
+
+  async function refundableReceiver() {
+    const { escrow, freelancer, arbitrator, deadline } = context;
+    const receiver = await ethers.deployContract("EscrowReceiver", [await escrow.getAddress()]);
+    await receiver.waitForDeployment();
+    const id = await escrow.jobCount();
+    await receiver.createJob(freelancer.address, arbitrator.address, deadline, { value: 17n });
+    await receiver.cancelJob(id);
+    return receiver;
   }
 
   it("atmetus ETH išsaugo gavėjo kreditą ir visą apskaitą", async function () {
@@ -102,6 +112,50 @@ describe("Lėšų gavėjo elgsena", function () {
     expect(await escrow.totalWithdrawable()).to.equal(0n);
     await escrow.connect(client).approveWork(otherId);
     await escrow.connect(freelancer).withdraw();
+    expect(await ethers.provider.getBalance(await escrow.getAddress())).to.equal(0n);
+  });
+
+  it("atsiėmimo metu priskirtas naujas kreditas išlieka kitam atsiėmimui", async function () {
+    const { escrow, freelancer, arbitrator, deadline } = context;
+    const receiver = await refundableReceiver();
+    const otherId = await escrow.jobCount();
+    await receiver.createJob(freelancer.address, arbitrator.address, deadline, { value: 31n });
+    await receiver.configure(false, escrow.interface.encodeFunctionData("cancelJob", [otherId]), false);
+    await expect(receiver.withdraw()).to.changeEtherBalances([escrow, receiver], [-17n, 17n]);
+
+    expect(await receiver.callbackSucceeded()).to.equal(true);
+    expect((await escrow.getJob(otherId)).state).to.equal(State.Cancelled);
+    expect(await escrow.balances(await receiver.getAddress())).to.equal(31n);
+    expect(await escrow.totalLocked()).to.equal(0n);
+    expect(await escrow.totalWithdrawable()).to.equal(31n);
+    expect(await ethers.provider.getBalance(await escrow.getAddress())).to.equal(31n);
+    await receiver.configure(false, "0x", false);
+    await receiver.withdraw();
+    expect(await receiver.received()).to.equal(48n);
+    expect(await escrow.balances(await receiver.getAddress())).to.equal(0n);
+    expect(await escrow.totalWithdrawable()).to.equal(0n);
+  });
+
+  it("teisėtas atgalinis patvirtinimas išsaugo kito gavėjo mokėjimą", async function () {
+    const { escrow, freelancer, arbitrator, deadline, workHash } = context;
+    const receiver = await refundableReceiver();
+    const otherId = await escrow.jobCount();
+    await receiver.createJob(freelancer.address, arbitrator.address, deadline, { value: 31n });
+    await escrow.connect(freelancer).acceptJob(otherId);
+    await escrow.connect(freelancer).submitWork(otherId, workHash);
+    await receiver.configure(false, escrow.interface.encodeFunctionData("approveWork", [otherId]), false);
+    await receiver.withdraw();
+
+    expect(await receiver.callbackSucceeded()).to.equal(true);
+    expect(await receiver.received()).to.equal(17n);
+    expect((await escrow.getJob(otherId)).state).to.equal(State.Completed);
+    expect(await escrow.balances(await receiver.getAddress())).to.equal(0n);
+    expect(await escrow.balances(freelancer.address)).to.equal(31n);
+    expect(await escrow.totalLocked()).to.equal(0n);
+    expect(await escrow.totalWithdrawable()).to.equal(31n);
+    await expect(escrow.connect(freelancer).withdraw())
+      .to.changeEtherBalances([escrow, freelancer], [-31n, 31n]);
+    expect(await escrow.totalWithdrawable()).to.equal(0n);
     expect(await ethers.provider.getBalance(await escrow.getAddress())).to.equal(0n);
   });
 });
