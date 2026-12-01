@@ -33,6 +33,7 @@ contract TrustEscrow {
     error NothingToWithdraw();
     error TransferFailed();
     error ReentrantCall();
+    error InvalidPageSize();
 
     event JobCreated(
         uint256 indexed jobId,
@@ -57,6 +58,7 @@ contract TrustEscrow {
     uint256 public constant MAX_DELIVERY_DELAY = 365 days;
     uint256 public constant MAX_REVIEW_PERIOD = 30 days;
     uint256 public constant ARBITRATION_PERIOD = 7 days;
+    uint256 public constant MAX_PAGE_SIZE = 50;
 
     mapping(uint256 => Job) private jobs;
     mapping(address => uint256) public balances;
@@ -209,6 +211,18 @@ contract TrustEscrow {
 
     function getJob(uint256 jobId) external view returns (Job memory) {
         return _getJob(jobId);
+    }
+
+    function getJobs(uint256 offset, uint256 limit) external view returns (Job[] memory page) {
+        if (limit == 0 || limit > MAX_PAGE_SIZE) revert InvalidPageSize();
+        if (offset >= jobCount) return new Job[](0);
+
+        uint256 count = jobCount - offset;
+        if (count > limit) count = limit;
+        page = new Job[](count);
+        for (uint256 i = 0; i < count; i++) {
+            page[i] = jobs[offset + i];
+        }
     }
 
     function _getJob(uint256 jobId) private view returns (Job storage job) {

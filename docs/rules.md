@@ -24,3 +24,10 @@ priskiriamos `balances`; kiekvienas gavėjas jas atsiima atskiru `withdraw`.
 `Completed`, `Cancelled` ir `Resolved` yra galutinės būsenos. Kito darbo taisyklės
 ar pinigai nesikeičia. Priverstinai į sutartį pervestas papildomas ETH nesukuria
 darbo ar teisės jį atsiimti.
+
+## Darbų sąrašas
+
+`getJobs(offset, limit)` grąžina iki 50 darbų vienu skaitymu. `limit` turi būti
+1–50; pasiekus sąrašo pabaigą grąžinamas tuščias masyvas. Darbai pateikiami
+sukūrimo tvarka, grąžintos eilutės ID yra `offset + eilutės indeksas`.
+Viešai matomi visi dalyviai, sumos, pavadinimai ir pateiktos maišos.
