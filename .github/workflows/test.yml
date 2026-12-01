@@ -20,3 +20,5 @@ jobs:
       - run: npm test
       - run: npm run demo
       - run: npm run gas
+      - run: npm run export:abi
+      - run: git diff --exit-code -- integration/TrustEscrow.abi.json
