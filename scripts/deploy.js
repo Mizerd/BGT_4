@@ -3,16 +3,26 @@ const path = require("node:path");
 const { ethers, artifacts, network } = require("hardhat");
 
 async function deploy() {
+  const isSepolia = network.name === "sepolia";
+  if (isSepolia && (!process.env.SEPOLIA_RPC_URL || !process.env.SEPOLIA_PRIVATE_KEY)) {
+    throw new Error("Set SEPOLIA_RPC_URL and SEPOLIA_PRIVATE_KEY in .env before deploying.");
+  }
   const { chainId } = await ethers.provider.getNetwork();
-  if (chainId !== 31337n) throw new Error("This deployment script currently supports local chain 31337 only.");
+  const expectedChain = isSepolia ? 11155111n : 31337n;
+  if (chainId !== expectedChain) throw new Error(`Expected chain ${expectedChain}, received ${chainId}.`);
 
   const signers = await ethers.getSigners();
-  if (signers.length < 4) throw new Error("Start the local node with at least four unlocked accounts.");
+  if (signers.length < (isSepolia ? 1 : 4)) {
+    throw new Error(isSepolia ? "A deployment account is required." : "Start the local node with four unlocked accounts.");
+  }
   const [client, freelancer, arbitrator, outsider] = signers;
+  if (isSepolia && await ethers.provider.getBalance(client.address) === 0n) {
+    throw new Error("The deployment account needs Sepolia test ETH.");
+  }
   const factory = await ethers.getContractFactory("TrustEscrow", client);
   const contract = await factory.deploy();
-  const receipt = await contract.deploymentTransaction().wait();
-  const participants = {
+  const receipt = await contract.deploymentTransaction().wait(isSepolia ? 2 : 1);
+  const participants = isSepolia ? {} : {
     client: client.address,
     freelancer: freelancer.address,
     arbitrator: arbitrator.address,
@@ -25,6 +35,7 @@ async function deploy() {
     address: await contract.getAddress(),
     chainId: Number(chainId),
     network: network.name,
+    deployer: client.address,
     deploymentTransaction: receipt.hash,
     blockNumber: receipt.blockNumber,
     participants,
@@ -37,7 +48,8 @@ async function deploy() {
 
   console.log(`TrustEscrow: ${metadata.address}`);
   console.log(`Chain: ${chainId}, deployment: ${receipt.hash}`);
-  console.table(participants);
+  if (!isSepolia) console.table(participants);
+  if (isSepolia) console.log(`Explorer: https://sepolia.etherscan.io/address/${metadata.address}`);
   console.log(`Address and ABI: deployments/${chainId}.json`);
   return { contract, participants, receipt, signers, metadata };
 }

@@ -3,14 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "description": "Paslaugų apmokėjimo sutartis BGT ketvirtai užduočiai",
-  "engines": { "node": ">=24 <25" },
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
     "node": "hardhat node --hostname 127.0.0.1",
     "deploy:local": "hardhat run scripts/deploy.js --network localhost",
     "demo": "hardhat run scripts/demo.js",
-    "demo:local": "hardhat run scripts/demo.js --network localhost"
+    "demo:local": "hardhat run scripts/demo.js --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.1.2",
