@@ -11,6 +11,7 @@ const changes = {
   submitWork: "Įrašo rezultato maišą, peržiūros terminą ir būseną.",
   approveWork: "Atlaisvina įmoką ir priskiria vykdytojo balansui.",
   cancelJob: "Atšaukia darbą ir priskiria grąžą užsakovui.",
+  refundClient: "Vykdytojas atsisako darbo ir priskiria grąžą užsakovui.",
   refundExpiredJob: "Atšaukia pavėluotą darbą ir priskiria grąžą.",
   claimAfterDeadline: "Užbaigia neperžiūrėtą darbą ir priskiria atlygį.",
   openDispute: "Pakeičia būseną ir įrašo ginčo terminą.",
@@ -100,7 +101,11 @@ async function main() {
     });
   }
 
-  for (const scenario of ["success", "cancellation", "arbitration", "delivery-timeout", "review-timeout", "arbitration-timeout"]) {
+  const supported = Object.keys(changes).filter((name) => contract.interface.getFunction(name));
+  const scenarioNames = ["success", "cancellation", "arbitration", "delivery-timeout", "review-timeout", "arbitration-timeout"];
+  if (supported.includes("refundClient")) scenarioNames.push("freelancer-refund");
+
+  for (const scenario of scenarioNames) {
     const jobId = await contract.jobCount();
     const deliveryDeadline = nextTimestamp + deliveryPeriod;
     const workHash = ethers.id(`${scenario}-result`);
@@ -119,6 +124,11 @@ async function main() {
       if (scenario === "delivery-timeout") {
         nextTimestamp = deliveryDeadline + 1;
         await action(scenario, "refundExpiredJob", client, [jobId]);
+        clientShare = amount;
+        freelancerShare = 0n;
+        finalState = 4n;
+      } else if (scenario === "freelancer-refund") {
+        await action(scenario, "refundClient", freelancer, [jobId]);
         clientShare = amount;
         freelancerShare = 0n;
         finalState = 4n;
@@ -161,7 +171,7 @@ async function main() {
     scenarios.push({ scenario, jobId, title: "Paslaugos testas", amountWei: amount, deliveryDeadline, reviewPeriod, workHash, finalState, clientShareWei: clientShare, freelancerShareWei: freelancerShare });
   }
 
-  const summary = Object.keys(changes).map((functionName) => {
+  const summary = supported.map((functionName) => {
     const rows = transactions.filter((row) => row.functionName === functionName);
     assert.ok(rows.length > 0);
     const values = rows.map((row) => row.gasUsed);
