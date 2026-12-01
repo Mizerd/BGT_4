@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { ethers } = require("hardhat");
+const { ethers, network } = require("hardhat");
 const { deploy } = require("./deploy");
 
 async function confirmed(label, transaction) {
@@ -10,6 +10,9 @@ async function confirmed(label, transaction) {
 }
 
 async function main() {
+  if (!["hardhat", "localhost"].includes(network.name)) {
+    throw new Error("The demonstration only supports local networks.");
+  }
   const { contract, signers } = await deploy();
   const [client, freelancer, arbitrator, outsider] = signers;
   const amount = ethers.parseEther("0.01");
