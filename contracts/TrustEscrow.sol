@@ -46,6 +46,8 @@ contract TrustEscrow {
     );
     event JobAccepted(uint256 indexed jobId, address indexed freelancer);
     event WorkSubmitted(uint256 indexed jobId, address indexed freelancer, bytes32 workHash, uint256 reviewDeadline);
+    event JobCompleted(uint256 indexed jobId, address indexed freelancer, uint256 amount);
+    event Withdrawal(address indexed account, uint256 amount);
 
     uint256 public constant MAX_TITLE_BYTES = 120;
     uint256 public constant MAX_DELIVERY_DELAY = 365 days;
@@ -115,6 +117,30 @@ contract TrustEscrow {
         emit WorkSubmitted(jobId, msg.sender, workHash, job.reviewDeadline);
     }
 
+    function approveWork(uint256 jobId) external {
+        Job storage job = _getJob(jobId);
+        if (msg.sender != job.client) revert Unauthorized();
+        _requireState(job, State.Submitted);
+
+        _settle(job, State.Completed, job.amount);
+        emit JobCompleted(jobId, job.freelancer, job.amount);
+    }
+
+    function withdraw() external {
+        if (withdrawing) revert ReentrantCall();
+        uint256 amount = balances[msg.sender];
+        if (amount == 0) revert NothingToWithdraw();
+
+        withdrawing = true;
+        balances[msg.sender] = 0;
+        totalWithdrawable -= amount;
+        (bool sent, ) = payable(msg.sender).call{value: amount}("");
+        if (!sent) revert TransferFailed();
+        withdrawing = false;
+
+        emit Withdrawal(msg.sender, amount);
+    }
+
     function getJob(uint256 jobId) external view returns (Job memory) {
         return _getJob(jobId);
     }
@@ -126,5 +152,13 @@ contract TrustEscrow {
 
     function _requireState(Job storage job, State expected) private view {
         if (job.state != expected) revert InvalidState();
+    }
+
+    function _settle(Job storage job, State finalState, uint256 freelancerAmount) private {
+        job.state = finalState;
+        totalLocked -= job.amount;
+        totalWithdrawable += job.amount;
+        balances[job.freelancer] += freelancerAmount;
+        balances[job.client] += job.amount - freelancerAmount;
     }
 }
