@@ -1,4 +1,6 @@
-const { ethers } = require("hardhat");
+const fs = require("node:fs");
+const path = require("node:path");
+const { ethers, artifacts, network } = require("hardhat");
 
 async function deploy() {
   const { chainId } = await ethers.provider.getNetwork();
@@ -17,10 +19,27 @@ async function deploy() {
     outsider: outsider.address
   };
 
-  console.log(`TrustEscrow: ${await contract.getAddress()}`);
+  const { abi } = await artifacts.readArtifact("TrustEscrow");
+  const metadata = {
+    contractName: "TrustEscrow",
+    address: await contract.getAddress(),
+    chainId: Number(chainId),
+    network: network.name,
+    deploymentTransaction: receipt.hash,
+    blockNumber: receipt.blockNumber,
+    participants,
+    abi
+  };
+  const directory = path.join(__dirname, "..", "deployments");
+  const filename = path.join(directory, `${chainId}.json`);
+  fs.mkdirSync(directory, { recursive: true });
+  fs.writeFileSync(filename, `${JSON.stringify(metadata, null, 2)}\n`);
+
+  console.log(`TrustEscrow: ${metadata.address}`);
   console.log(`Chain: ${chainId}, deployment: ${receipt.hash}`);
   console.table(participants);
-  return { contract, participants, receipt, signers };
+  console.log(`Address and ABI: deployments/${chainId}.json`);
+  return { contract, participants, receipt, signers, metadata };
 }
 
 if (require.main === module) {
