@@ -18,6 +18,21 @@ contract TrustEscrow {
         State state;
     }
 
+    // Packed into four fixed slots plus the title; getJob still returns Job.
+    struct StoredJob {
+        address client;
+        uint64 deliveryDeadline;
+        uint32 reviewPeriod;
+        address freelancer;
+        uint64 reviewDeadline;
+        State state;
+        address arbitrator;
+        uint96 amount;
+        uint64 disputeDeadline;
+        bytes32 workHash;
+        string title;
+    }
+
     error JobNotFound();
     error InvalidParticipants();
     error InvalidTitle();
@@ -61,7 +76,7 @@ contract TrustEscrow {
     uint256 public constant ARBITRATION_PERIOD = 7 days;
     uint256 public constant MAX_PAGE_SIZE = 50;
 
-    mapping(uint256 => Job) private jobs;
+    mapping(uint256 => StoredJob) private jobs;
     mapping(address => uint256) public balances;
     uint256 public jobCount;
     uint256 public totalLocked;
@@ -80,7 +95,7 @@ contract TrustEscrow {
             freelancer == msg.sender || arbitrator == msg.sender || freelancer == arbitrator
         ) revert InvalidParticipants();
         if (bytes(title).length == 0 || bytes(title).length > MAX_TITLE_BYTES) revert InvalidTitle();
-        if (msg.value == 0) revert InvalidAmount();
+        if (msg.value == 0 || msg.value > type(uint96).max) revert InvalidAmount();
         if (
             deliveryDeadline <= block.timestamp ||
             deliveryDeadline - block.timestamp > MAX_DELIVERY_DELAY
@@ -88,13 +103,13 @@ contract TrustEscrow {
         if (reviewPeriod == 0 || reviewPeriod > MAX_REVIEW_PERIOD) revert InvalidReviewPeriod();
 
         jobId = jobCount++;
-        Job storage job = jobs[jobId];
+        StoredJob storage job = jobs[jobId];
         job.client = msg.sender;
         job.freelancer = freelancer;
         job.arbitrator = arbitrator;
-        job.amount = msg.value;
-        job.deliveryDeadline = deliveryDeadline;
-        job.reviewPeriod = reviewPeriod;
+        job.amount = uint96(msg.value);
+        job.deliveryDeadline = uint64(deliveryDeadline);
+        job.reviewPeriod = uint32(reviewPeriod);
         job.title = title;
         totalLocked += msg.value;
 
@@ -102,7 +117,7 @@ contract TrustEscrow {
     }
 
     function acceptJob(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.freelancer) revert Unauthorized();
         _requireState(job, State.Funded);
         if (block.timestamp > job.deliveryDeadline) revert DeadlinePassed();
@@ -112,20 +127,20 @@ contract TrustEscrow {
     }
 
     function submitWork(uint256 jobId, bytes32 workHash) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.freelancer) revert Unauthorized();
         _requireState(job, State.InProgress);
         if (block.timestamp > job.deliveryDeadline) revert DeadlinePassed();
         if (workHash == bytes32(0)) revert InvalidWorkHash();
 
         job.workHash = workHash;
-        job.reviewDeadline = block.timestamp + job.reviewPeriod;
+        job.reviewDeadline = uint64(block.timestamp + job.reviewPeriod);
         job.state = State.Submitted;
         emit WorkSubmitted(jobId, msg.sender, workHash, job.reviewDeadline);
     }
 
     function approveWork(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         _requireState(job, State.Submitted);
 
@@ -134,7 +149,7 @@ contract TrustEscrow {
     }
 
     function cancelJob(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         _requireState(job, State.Funded);
 
@@ -143,7 +158,7 @@ contract TrustEscrow {
     }
 
     function refundExpiredJob(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         _requireState(job, State.InProgress);
         if (block.timestamp <= job.deliveryDeadline) revert DeadlineNotReached();
@@ -153,7 +168,7 @@ contract TrustEscrow {
     }
 
     function refundClient(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.freelancer) revert Unauthorized();
         State state = job.state;
         if (
@@ -166,7 +181,7 @@ contract TrustEscrow {
     }
 
     function claimAfterDeadline(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.freelancer) revert Unauthorized();
         _requireState(job, State.Submitted);
         if (block.timestamp <= job.reviewDeadline) revert DeadlineNotReached();
@@ -176,18 +191,18 @@ contract TrustEscrow {
     }
 
     function openDispute(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.client && msg.sender != job.freelancer) revert Unauthorized();
         _requireState(job, State.Submitted);
         if (block.timestamp > job.reviewDeadline) revert DeadlinePassed();
 
         job.state = State.Disputed;
-        job.disputeDeadline = block.timestamp + ARBITRATION_PERIOD;
+        job.disputeDeadline = uint64(block.timestamp + ARBITRATION_PERIOD);
         emit DisputeOpened(jobId, msg.sender, job.disputeDeadline);
     }
 
     function resolveDispute(uint256 jobId, uint256 freelancerAmount) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.arbitrator) revert Unauthorized();
         _requireState(job, State.Disputed);
         if (block.timestamp > job.disputeDeadline) revert DeadlinePassed();
@@ -198,7 +213,7 @@ contract TrustEscrow {
     }
 
     function expireDispute(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
+        StoredJob storage job = _getJob(jobId);
         if (msg.sender != job.client && msg.sender != job.freelancer) revert Unauthorized();
         _requireState(job, State.Disputed);
         if (block.timestamp <= job.disputeDeadline) revert DeadlineNotReached();
@@ -224,7 +239,7 @@ contract TrustEscrow {
     }
 
     function getJob(uint256 jobId) external view returns (Job memory) {
-        return _getJob(jobId);
+        return _view(_getJob(jobId));
     }
 
     function getJobs(uint256 offset, uint256 limit) external view returns (Job[] memory page) {
@@ -235,20 +250,36 @@ contract TrustEscrow {
         if (count > limit) count = limit;
         page = new Job[](count);
         for (uint256 i = 0; i < count; i++) {
-            page[i] = jobs[offset + i];
+            page[i] = _view(jobs[offset + i]);
         }
     }
 
-    function _getJob(uint256 jobId) private view returns (Job storage job) {
+    function _getJob(uint256 jobId) private view returns (StoredJob storage job) {
         if (jobId >= jobCount) revert JobNotFound();
         return jobs[jobId];
     }
 
-    function _requireState(Job storage job, State expected) private view {
+    function _view(StoredJob storage job) private view returns (Job memory) {
+        return Job({
+            client: job.client,
+            freelancer: job.freelancer,
+            arbitrator: job.arbitrator,
+            amount: job.amount,
+            deliveryDeadline: job.deliveryDeadline,
+            reviewPeriod: job.reviewPeriod,
+            reviewDeadline: job.reviewDeadline,
+            disputeDeadline: job.disputeDeadline,
+            title: job.title,
+            workHash: job.workHash,
+            state: job.state
+        });
+    }
+
+    function _requireState(StoredJob storage job, State expected) private view {
         if (job.state != expected) revert InvalidState();
     }
 
-    function _settle(Job storage job, State finalState, uint256 freelancerAmount) private {
+    function _settle(StoredJob storage job, State finalState, uint256 freelancerAmount) private {
         job.state = finalState;
         totalLocked -= job.amount;
         totalWithdrawable += job.amount;
