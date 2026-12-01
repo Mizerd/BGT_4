@@ -155,3 +155,23 @@ dalyvių kreditus ir sutarties likutį prieš ir po nesėkmingos transakcijos.
 Vietinė demonstracija patikrino 0,01 ETH mokėjimą, tokios pat įmokos grąžinimą ir
 pašalinio dalyvio atmetimą nekeičiant darbo bei apskaitos. Po abiejų atsiėmimų
 sutarties likutis – 0 wei. Piniginės likučio patikra atskirai įskaičiuoja gas mokestį.
+
+## 6. Ribos ir indėlis
+
+Sutartis tikrina teises, būsenas, terminus ir lėšų apskaitą. Ji neįvertina darbo
+kokybės; `workHash` tik susieja pateikimą su už grandinės saugomu rezultatu.
+Arbitras pasirenkamas kuriant darbą, vykdytojas sutinka jį priimdamas.
+Terminui pasibaigus veiksmą turi iškviesti dalyvis; sutartis pati transakcijų nesiunčia.
+v0.1 saugo 7 dienų ginčo terminą, bet leidžia arbitrui spręsti ir vėliau.
+Jei jis visai neatsako, ginčo lėšos lieka sutartyje; automatinio sprendimo dar nėra.
+
+| Dalis | Atsakomybė / būsena |
+|---|---|
+| Rokas Smetonis, 1 studentas | Sutartis, automatiniai testai, vietinis diegimas ir techninės instrukcijos. |
+| 2 studentas | DApp, MetaMask, sąsajos patikra ir ekranvaizdžiai; šiame etape nepateikta. |
+| Viešasis testnet | Diegimas ir DApp scenarijus dar neatlikti. |
+
+Šaltiniai: VU BGT 4 užduoties formuluotė (2026),
+[Solidity](https://docs.soliditylang.org/en/v0.8.28/),
+[Hardhat 2](https://v2.hardhat.org/hardhat-runner/docs/getting-started),
+[ethers 6](https://docs.ethers.org/v6/).
