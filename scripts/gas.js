@@ -19,6 +19,16 @@ const changes = {
   withdraw: "Sumažina balansą ir perveda ETH gavėjui."
 };
 
+function source(root) {
+  if (process.env.SOURCE_COMMIT) return { commit: process.env.SOURCE_COMMIT, dirty: false };
+  try {
+    const run = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
+    return { commit: run(["rev-parse", "HEAD"]), dirty: run(["status", "--porcelain"]).length > 0 };
+  } catch {
+    return { commit: "unknown", dirty: true };
+  }
+}
+
 function sha256(filename) {
   return createHash("sha256").update(fs.readFileSync(filename)).digest("hex");
 }
@@ -185,8 +195,8 @@ async function main() {
   assert.deepEqual(decoded, beforeCall.job);
 
   const report = {
-    sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
-    sourceDirty: execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim().length > 0,
+    sourceCommit: source(root).commit,
+    sourceDirty: source(root).dirty,
     sourceHash: sha256(path.join(root, "contracts", "TrustEscrow.sol")),
     scriptHash: sha256(__filename),
     network: network.name, chainId: Number(chainId), contractAddress: address,
