@@ -47,6 +47,7 @@ contract TrustEscrow {
     event JobAccepted(uint256 indexed jobId, address indexed freelancer);
     event WorkSubmitted(uint256 indexed jobId, address indexed freelancer, bytes32 workHash, uint256 reviewDeadline);
     event JobCompleted(uint256 indexed jobId, address indexed freelancer, uint256 amount);
+    event JobCancelled(uint256 indexed jobId, address indexed client, uint256 amount);
     event Withdrawal(address indexed account, uint256 amount);
 
     uint256 public constant MAX_TITLE_BYTES = 120;
@@ -121,6 +122,35 @@ contract TrustEscrow {
         Job storage job = _getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         _requireState(job, State.Submitted);
+
+        _settle(job, State.Completed, job.amount);
+        emit JobCompleted(jobId, job.freelancer, job.amount);
+    }
+
+    function cancelJob(uint256 jobId) external {
+        Job storage job = _getJob(jobId);
+        if (msg.sender != job.client) revert Unauthorized();
+        _requireState(job, State.Funded);
+
+        _settle(job, State.Cancelled, 0);
+        emit JobCancelled(jobId, job.client, job.amount);
+    }
+
+    function refundExpiredJob(uint256 jobId) external {
+        Job storage job = _getJob(jobId);
+        if (msg.sender != job.client) revert Unauthorized();
+        _requireState(job, State.InProgress);
+        if (block.timestamp <= job.deliveryDeadline) revert DeadlineNotReached();
+
+        _settle(job, State.Cancelled, 0);
+        emit JobCancelled(jobId, job.client, job.amount);
+    }
+
+    function claimAfterDeadline(uint256 jobId) external {
+        Job storage job = _getJob(jobId);
+        if (msg.sender != job.freelancer) revert Unauthorized();
+        _requireState(job, State.Submitted);
+        if (block.timestamp <= job.reviewDeadline) revert DeadlineNotReached();
 
         _settle(job, State.Completed, job.amount);
         emit JobCompleted(jobId, job.freelancer, job.amount);
