@@ -163,6 +163,27 @@ async function main() {
       transactionHash: rows[0].transactionHash
     };
   });
+
+  async function readSnapshot() {
+    return {
+      blockNumber: await network.provider.send("eth_blockNumber"),
+      clientNonce: await network.provider.send("eth_getTransactionCount", [client.address, "latest"]),
+      clientBalanceWei: BigInt(await network.provider.send("eth_getBalance", [client.address, "latest"])),
+      job: (await contract.getJob(0)).toObject(),
+      accounting: await accounting()
+    };
+  }
+  const beforeCall = await readSnapshot();
+  const callRequest = {
+    method: "eth_call",
+    params: [{ from: client.address, to: address, data: contract.interface.encodeFunctionData("getJob", [0]) }, "latest"]
+  };
+  const callResult = await network.provider.send(callRequest.method, callRequest.params);
+  const decoded = contract.interface.decodeFunctionResult("getJob", callResult)[0].toObject();
+  const afterCall = await readSnapshot();
+  assert.deepEqual(afterCall, beforeCall);
+  assert.deepEqual(decoded, beforeCall.job);
+
   const report = {
     sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
     sourceDirty: execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim().length > 0,
@@ -176,14 +197,38 @@ async function main() {
     transactionFees: { maxFeePerGasWei: fees.maxFeePerGas, maxPriorityFeePerGasWei: fees.maxPriorityFeePerGas },
     deploymentReceipt: await network.provider.send("eth_getTransactionReceipt", [deployment.hash]),
     scenarios, summary, transactions,
+    ethCall: { request: callRequest, result: callResult, decoded, before: beforeCall, after: afterCall, transactionCreated: false },
     finalAccounting: await accounting()
   };
 
   const output = path.join(root, "reports", "latest");
   fs.mkdirSync(output, { recursive: true });
   fs.writeFileSync(path.join(output, "gas.json"), `${json(report)}\n`);
+  const example = transactions[0];
+  const markdown = [
+    "# Vietinio gas matavimo rezultatai",
+    "",
+    `Kodo commit: \`${report.sourceCommit}\`. Tinklas: Hardhat, chain ID ${chainId}.`,
+    `Solidity ${build.solcLongVersion}, optimizer ${build.input.settings.optimizer.enabled ? build.input.settings.optimizer.runs : "off"}, EVM ${build.input.settings.evmVersion}.`,
+    "",
+    "Pirmas kiekvienos funkcijos patvirtintas kvietimas; visi kvitai ir pakartotinių kvietimų ribos pateikti gas.json.",
+    "",
+    "| Funkcija | Pakeičiami duomenys | gasUsed |",
+    "|---|---|---:|",
+    ...summary.map((row) => `| \`${row.functionName}\` | ${row.stateChanges} | ${row.gasUsed} |`),
+    "",
+    `Pirmojo createJob mokestis: ${example.gasUsed} × ${example.effectiveGasPriceWei} wei = ${example.feeWei} wei (${ethers.formatEther(example.feeWei)} ETH).`,
+    `Atskirai į sutartį pervesta ${example.valueWei} wei (${ethers.formatEther(example.valueWei)} ETH).`,
+    "",
+    `eth_call → getJob(0): būsena ${decoded.state}, pradinė įmoka ${decoded.amount} wei.`,
+    `Prieš ir po kvietimo sutampa blokas, paskyros nonce, piniginės balansas, darbo duomenys ir apskaita.`,
+    "Kvietimas nesukūrė transakcijos ir nepaėmė tinklo transakcijos mokesčio; skaičiavimą atliko vietinis mazgas.",
+    ""
+  ].join("\n");
+  fs.writeFileSync(path.join(output, "gas.md"), markdown);
   console.table(summary.map(({ functionName, gasUsed, samples }) => ({ functionName, gasUsed: gasUsed.toString(), samples })));
   console.log(`${transactions.length} confirmed transactions; reports/latest/gas.json`);
+  console.log("eth_call returned job 0; state, balance, block and nonce remained unchanged.");
 }
 
 main().catch((error) => {
