@@ -57,12 +57,12 @@ contract TrustEscrow {
     uint256 public constant MAX_REVIEW_PERIOD = 30 days;
     uint256 public constant ARBITRATION_PERIOD = 7 days;
 
-    mapping(uint256 => Job) private jobs;
+    mapping(uint256 => Job) private darbai;
     mapping(address => uint256) public balances;
     uint256 public jobCount;
     uint256 public totalLocked;
     uint256 public totalWithdrawable;
-    bool private withdrawing;
+    bool private vykstaIsmokejimas;
 
     function createJob(
         address freelancer,
@@ -83,135 +83,137 @@ contract TrustEscrow {
         ) revert InvalidDeadline();
         if (reviewPeriod == 0 || reviewPeriod > MAX_REVIEW_PERIOD) revert InvalidReviewPeriod();
 
-        jobId = jobCount++;
-        Job storage job = jobs[jobId];
-        job.client = msg.sender;
-        job.freelancer = freelancer;
-        job.arbitrator = arbitrator;
-        job.amount = msg.value;
-        job.deliveryDeadline = deliveryDeadline;
-        job.reviewPeriod = reviewPeriod;
-        job.title = title;
+        jobId = jobCount;
+        jobCount++;
+        Job storage darbas = darbai[jobId];
+        darbas.client = msg.sender;
+        darbas.freelancer = freelancer;
+        darbas.arbitrator = arbitrator;
+        darbas.amount = msg.value;
+        darbas.deliveryDeadline = deliveryDeadline;
+        darbas.reviewPeriod = reviewPeriod;
+        darbas.title = title;
         totalLocked += msg.value;
 
         emit JobCreated(jobId, msg.sender, freelancer, arbitrator, msg.value, deliveryDeadline, reviewPeriod, title);
     }
 
     function acceptJob(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
-        if (msg.sender != job.freelancer) revert Unauthorized();
-        _requireState(job, State.Funded);
-        if (block.timestamp > job.deliveryDeadline) revert DeadlinePassed();
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.freelancer) revert Unauthorized();
+        tikrintiBusena(darbas, State.Funded);
+        if (block.timestamp > darbas.deliveryDeadline) revert DeadlinePassed();
 
-        job.state = State.InProgress;
+        darbas.state = State.InProgress;
         emit JobAccepted(jobId, msg.sender);
     }
 
     function submitWork(uint256 jobId, bytes32 workHash) external {
-        Job storage job = _getJob(jobId);
-        if (msg.sender != job.freelancer) revert Unauthorized();
-        _requireState(job, State.InProgress);
-        if (block.timestamp > job.deliveryDeadline) revert DeadlinePassed();
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.freelancer) revert Unauthorized();
+        tikrintiBusena(darbas, State.InProgress);
+        if (block.timestamp > darbas.deliveryDeadline) revert DeadlinePassed();
         if (workHash == bytes32(0)) revert InvalidWorkHash();
 
-        job.workHash = workHash;
-        job.reviewDeadline = block.timestamp + job.reviewPeriod;
-        job.state = State.Submitted;
-        emit WorkSubmitted(jobId, msg.sender, workHash, job.reviewDeadline);
+        darbas.workHash = workHash;
+        darbas.reviewDeadline = block.timestamp + darbas.reviewPeriod;
+        darbas.state = State.Submitted;
+        emit WorkSubmitted(jobId, msg.sender, workHash, darbas.reviewDeadline);
     }
 
     function approveWork(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
-        if (msg.sender != job.client) revert Unauthorized();
-        _requireState(job, State.Submitted);
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.client) revert Unauthorized();
+        tikrintiBusena(darbas, State.Submitted);
 
-        _settle(job, State.Completed, job.amount);
-        emit JobCompleted(jobId, job.freelancer, job.amount);
+        priskirtiLesasDalyviams(darbas, State.Completed, darbas.amount);
+        emit JobCompleted(jobId, darbas.freelancer, darbas.amount);
     }
 
     function cancelJob(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
-        if (msg.sender != job.client) revert Unauthorized();
-        _requireState(job, State.Funded);
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.client) revert Unauthorized();
+        tikrintiBusena(darbas, State.Funded);
 
-        _settle(job, State.Cancelled, 0);
-        emit JobCancelled(jobId, job.client, job.amount);
+        priskirtiLesasDalyviams(darbas, State.Cancelled, 0);
+        emit JobCancelled(jobId, darbas.client, darbas.amount);
     }
 
     function refundExpiredJob(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
-        if (msg.sender != job.client) revert Unauthorized();
-        _requireState(job, State.InProgress);
-        if (block.timestamp <= job.deliveryDeadline) revert DeadlineNotReached();
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.client) revert Unauthorized();
+        tikrintiBusena(darbas, State.InProgress);
+        if (block.timestamp <= darbas.deliveryDeadline) revert DeadlineNotReached();
 
-        _settle(job, State.Cancelled, 0);
-        emit JobCancelled(jobId, job.client, job.amount);
+        priskirtiLesasDalyviams(darbas, State.Cancelled, 0);
+        emit JobCancelled(jobId, darbas.client, darbas.amount);
     }
 
     function claimAfterDeadline(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
-        if (msg.sender != job.freelancer) revert Unauthorized();
-        _requireState(job, State.Submitted);
-        if (block.timestamp <= job.reviewDeadline) revert DeadlineNotReached();
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.freelancer) revert Unauthorized();
+        tikrintiBusena(darbas, State.Submitted);
+        if (block.timestamp <= darbas.reviewDeadline) revert DeadlineNotReached();
 
-        _settle(job, State.Completed, job.amount);
-        emit JobCompleted(jobId, job.freelancer, job.amount);
+        priskirtiLesasDalyviams(darbas, State.Completed, darbas.amount);
+        emit JobCompleted(jobId, darbas.freelancer, darbas.amount);
     }
 
     function openDispute(uint256 jobId) external {
-        Job storage job = _getJob(jobId);
-        if (msg.sender != job.client && msg.sender != job.freelancer) revert Unauthorized();
-        _requireState(job, State.Submitted);
-        if (block.timestamp > job.reviewDeadline) revert DeadlinePassed();
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.client && msg.sender != darbas.freelancer) revert Unauthorized();
+        tikrintiBusena(darbas, State.Submitted);
+        if (block.timestamp > darbas.reviewDeadline) revert DeadlinePassed();
 
-        job.state = State.Disputed;
-        job.disputeDeadline = block.timestamp + ARBITRATION_PERIOD;
-        emit DisputeOpened(jobId, msg.sender, job.disputeDeadline);
+        darbas.state = State.Disputed;
+        darbas.disputeDeadline = block.timestamp + ARBITRATION_PERIOD;
+        emit DisputeOpened(jobId, msg.sender, darbas.disputeDeadline);
     }
 
     function resolveDispute(uint256 jobId, uint256 freelancerAmount) external {
-        Job storage job = _getJob(jobId);
-        if (msg.sender != job.arbitrator) revert Unauthorized();
-        _requireState(job, State.Disputed);
-        if (freelancerAmount > job.amount) revert InvalidAllocation();
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.arbitrator) revert Unauthorized();
+        tikrintiBusena(darbas, State.Disputed);
+        if (freelancerAmount > darbas.amount) revert InvalidAllocation();
 
-        _settle(job, State.Resolved, freelancerAmount);
-        emit DisputeResolved(jobId, freelancerAmount, job.amount - freelancerAmount);
+        priskirtiLesasDalyviams(darbas, State.Resolved, freelancerAmount);
+        emit DisputeResolved(jobId, freelancerAmount, darbas.amount - freelancerAmount);
     }
 
     function withdraw() external {
-        if (withdrawing) revert ReentrantCall();
-        uint256 amount = balances[msg.sender];
-        if (amount == 0) revert NothingToWithdraw();
+        if (vykstaIsmokejimas) revert ReentrantCall();
+        uint256 ismokamaSuma = balances[msg.sender];
+        if (ismokamaSuma == 0) revert NothingToWithdraw();
 
-        withdrawing = true;
+        vykstaIsmokejimas = true;
         balances[msg.sender] = 0;
-        totalWithdrawable -= amount;
-        (bool sent, ) = payable(msg.sender).call{value: amount}("");
-        if (!sent) revert TransferFailed();
-        withdrawing = false;
+        totalWithdrawable -= ismokamaSuma;
+        (bool pervesta, ) = payable(msg.sender).call{value: ismokamaSuma}("");
+        if (!pervesta) revert TransferFailed();
+        vykstaIsmokejimas = false;
 
-        emit Withdrawal(msg.sender, amount);
+        emit Withdrawal(msg.sender, ismokamaSuma);
     }
 
     function getJob(uint256 jobId) external view returns (Job memory) {
-        return _getJob(jobId);
+        return gautiDarboIrasa(jobId);
     }
 
-    function _getJob(uint256 jobId) private view returns (Job storage job) {
+    function gautiDarboIrasa(uint256 jobId) private view returns (Job storage darbas) {
         if (jobId >= jobCount) revert JobNotFound();
-        return jobs[jobId];
+        return darbai[jobId];
     }
 
-    function _requireState(Job storage job, State expected) private view {
-        if (job.state != expected) revert InvalidState();
+    function tikrintiBusena(Job storage darbas, State laukiamaBusena) private view {
+        if (darbas.state != laukiamaBusena) revert InvalidState();
     }
 
-    function _settle(Job storage job, State finalState, uint256 freelancerAmount) private {
-        job.state = finalState;
-        totalLocked -= job.amount;
-        totalWithdrawable += job.amount;
-        balances[job.freelancer] += freelancerAmount;
-        balances[job.client] += job.amount - freelancerAmount;
+    function priskirtiLesasDalyviams(Job storage darbas, State galutineBusena, uint256 vykdytojoDalis) private {
+        darbas.state = galutineBusena;
+        totalLocked -= darbas.amount;
+        totalWithdrawable += darbas.amount;
+        balances[darbas.freelancer] += vykdytojoDalis;
+        uint256 uzsakovoDalis = darbas.amount - vykdytojoDalis;
+        balances[darbas.client] += uzsakovoDalis;
     }
 }
