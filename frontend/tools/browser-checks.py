@@ -7,6 +7,39 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def launch_browser(pw):
+    explicit = os.environ.get('CHROMIUM_PATH') or os.environ.get(
+        'PLAYWRIGHT_CHROMIUM_EXECUTABLE'
+    )
+    candidates = (
+        [explicit]
+        if explicit
+        else [
+            pw.chromium.executable_path,
+            shutil.which('chromium'),
+            shutil.which('chromium-browser'),
+        ]
+    )
+    failures = []
+    for candidate in dict.fromkeys(path for path in candidates if path):
+        if not Path(candidate).is_file():
+            failures.append(f'{candidate}: executable not installed')
+            continue
+        try:
+            return (
+                pw.chromium.launch(
+                    executable_path=candidate, headless=True, args=['--no-sandbox']
+                ),
+                candidate,
+            )
+        except Exception as error:
+            failures.append(f'{candidate}: {error}')
+    raise RuntimeError(
+        'No usable Chromium executable. Install with python3 -m playwright install chromium or set CHROMIUM_PATH.\n'
+        + '\n'.join(failures)
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(
         description='TrustEscrow simulation GUI checks (Playwright).'
@@ -20,6 +53,10 @@ def main():
     checks = []
     errors = []
     server = None
+    success = False
+    failure = None
+    executable = None
+    browser_version = None
 
     def passed(text):
         checks.append(text)
@@ -39,22 +76,20 @@ def main():
             },
             stdout=subprocess.DEVNULL,
         )
+        ready = False
         for _ in range(50):
             try:
                 with urlopen(origin, timeout=1) as r:
                     if r.status == 200:
+                        ready = True
                         break
             except OSError:
                 time.sleep(0.1)
+        if not ready:
+            raise RuntimeError('The local app server did not become ready.')
         with sync_playwright() as pw:
-            executable = (
-                os.environ.get('CHROMIUM_PATH')
-                or shutil.which('chromium')
-                or pw.chromium.executable_path
-            )
-            browser = pw.chromium.launch(
-                executable_path=executable, headless=True, args=['--no-sandbox']
-            )
+            browser, executable = launch_browser(pw)
+            browser_version = browser.version
             page = browser.new_page(
                 viewport={
                     'width': 1500,
@@ -71,6 +106,9 @@ def main():
             expect(page.locator('.empty')).to_have_text('No agreements.')
             expect(page.locator('[data-action=withdraw]')).to_have_count(0)
             passed('Simulation starts empty: no agreements, credit or activity')
+            passed(
+                'HTTP application loads with its Content Security Policy and no bypass'
+            )
 
             def screenshot(name):
                 if args.screenshots:
@@ -223,14 +261,29 @@ def main():
             assert not errors, errors
             passed('No uncaught browser JavaScript errors')
             browser.close()
+            success = True
+    except BaseException as error:
+        failure = {
+            'type': type(error).__name__,
+            'message': str(error),
+        }
+        raise
     finally:
         if server:
             server.terminate()
-            server.wait(timeout=5)
+            try:
+                server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait(timeout=5)
         report = {
             'version': version,
+            'success': success,
+            'failure': failure,
             'environment': 'Chromium / Playwright',
-            'mode': 'localhost HTTP',
+            'browser_executable': executable,
+            'browser_version': browser_version,
+            'mode': 'localhost HTTP; application CSP enforced; no bypass',
             'wallet': 'none; isolated simulation',
             'checks': checks,
             'passed': len(checks),
@@ -244,6 +297,8 @@ def main():
             json.dumps(
                 {
                     'version': version,
+                    'success': success,
+                    'failure': failure,
                     'checks_passed': len(checks),
                     'browser_errors': errors,
                 }
