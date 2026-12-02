@@ -23,6 +23,10 @@ import {
   localDateInput,
   methodLabel,
 } from './view-utils.js';
+import {
+  sha256File,
+  latestOnly,
+} from './hashing.js';
 const root = document.querySelector('#app'),
   modal = document.querySelector('#modal');
 const demo = new DemoService();
@@ -38,12 +42,15 @@ const state = {
 };
 let modalContext = null,
   modalReturnFocusId = null;
+const hashing = latestOnly(),
+  verifying = latestOnly();
 const badge = (job) =>
   `<span class="badge state-${job.state}">${LABELS[job.state]}</span>`;
 function announce(text) {
   document.querySelector('#announcer').textContent = text;
 }
 function render() {
+  verifying.cancel();
   const active = document.activeElement,
     focusId = root.contains(active) ? active.id : null,
     selection =
@@ -65,7 +72,7 @@ function render() {
     )
       .map(
         (role) =>
-          `<option value="${role}" ${state.role === role ? 'selected' : ''}>${ROLES[role]}</option>`,
+          `<option value="${role}" ${state.role === role ? 'selected' : ''}>${shortAddress(DEMO_ACCOUNTS[role])}</option>`,
       )
       .join(
         '',
@@ -155,6 +162,16 @@ function showDialog() {
 function field(name, label, value = '', extra = '', hint = '') {
   return `<div class="field"><label for="form-${name}">${label}</label><input id="form-${name}" name="${name}" value="${esc(value)}" aria-describedby="${hint ? `hint-${name} ` : ''}error-${name}" ${extra}>${hint ? `<small id="hint-${name}">${hint}</small>` : ''}<div class="field-error" id="error-${name}"></div></div>`;
 }
+function accountField(name, label, value) {
+  const options = Object.values(DEMO_ACCOUNTS)
+    .filter((address) => address !== demo.account)
+    .map(
+      (address) =>
+        `<option value="${address}" ${address === value ? 'selected' : ''}>${shortAddress(address)}</option>`,
+    )
+    .join('');
+  return `<div class="field"><label for="form-${name}">${label}</label><select id="form-${name}" name="${name}" aria-describedby="error-${name}">${options}</select><div class="field-error" id="error-${name}"></div></div>`;
+}
 function openAction(method, jobId = null) {
   if (state.writing) return;
   const s = state.snapshot,
@@ -166,21 +183,14 @@ function openAction(method, jobId = null) {
   let body = job
     ? `<p>${esc(job.title)} · ${formatEth(job.amount)} ETH</p><p class="muted">${esc(actionsFor(job, demo.account, s.now).find((a) => a.method === method)?.detail ?? '')}</p>`
     : '';
+  const others = Object.values(DEMO_ACCOUNTS).filter(
+    (address) => address !== demo.account,
+  );
   if (method === 'createJob')
     body =
       field('title', 'Title', '', 'autocomplete="off"', '0/120 bytes') +
-      field(
-        'freelancer',
-        'Freelancer address',
-        DEMO_ACCOUNTS.freelancer,
-        'spellcheck="false" autocomplete="off"',
-      ) +
-      field(
-        'arbitrator',
-        'Arbitrator address',
-        DEMO_ACCOUNTS.arbitrator,
-        'spellcheck="false" autocomplete="off"',
-      ) +
+      accountField('freelancer', 'Freelancer account', others[0]) +
+      accountField('arbitrator', 'Arbitrator account', others[1]) +
       field(
         'amount',
         'Deposit (ETH)',
@@ -207,7 +217,7 @@ function openAction(method, jobId = null) {
         '',
         'placeholder="0x..." spellcheck="false" autocomplete="off"',
       ) +
-      '<div class="field"><label for="hash-file">Or hash a file (SHA-256)</label><input id="hash-file" type="file"></div>';
+      '<div class="field"><label for="hash-file">Or hash a file (SHA-256)</label><input id="hash-file" type="file" aria-describedby="hash-status"><small id="hash-status" role="status"></small></div>';
   if (method === 'resolveDispute')
     body += field(
       'freelancerAmount',
@@ -240,7 +250,7 @@ function draftFromForm(form) {
 function showFormErrors(errors) {
   modal.querySelectorAll('.field-error').forEach((el) => (el.textContent = ''));
   modal
-    .querySelectorAll('input')
+    .querySelectorAll('input, select')
     .forEach((el) => el.removeAttribute('aria-invalid'));
   for (const [key, text] of Object.entries(errors)) {
     const error = modal.querySelector(`#error-${key}`),
@@ -257,7 +267,7 @@ function showFormErrors(errors) {
 modal.addEventListener('submit', async (event) => {
   if (event.target.id !== 'action-form') return;
   event.preventDefault();
-  if (state.writing) return;
+  if (state.writing || hashing.pending) return;
   const context = modalContext,
     payload = draftFromForm(event.target);
   let errors = {};
@@ -304,28 +314,33 @@ modal.addEventListener('input', (event) => {
     }
     modal.querySelector('#hint-freelancerAmount').textContent = text;
   }
+  if (event.target.id === 'form-workHash') {
+    hashing.cancel();
+    modal.querySelector('#hash-file').value = '';
+    modal.querySelector('#hash-status').textContent = '';
+    modal.querySelector('button[type=submit]').disabled = false;
+  }
 });
-async function hashFile(file) {
-  if (!file) throw new Error('Choose a file.');
-  if (file.size > 100 * 1024 * 1024)
-    throw new Error('The file is larger than 100 MiB.');
-  const bytes = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  return (
-    '0x' +
-    [...new Uint8Array(bytes)]
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('')
-  );
-}
 modal.addEventListener('change', async (event) => {
   if (event.target.id !== 'hash-file') return;
-  const context = modalContext;
+  const input = modal.querySelector('#form-workHash'),
+    status = modal.querySelector('#hash-status'),
+    submit = modal.querySelector('button[type=submit]'),
+    error = modal.querySelector('#modal-error');
+  input.value = '';
+  error.textContent = '';
+  status.textContent = 'Hashing file...';
+  submit.disabled = true;
   try {
-    const hash = await hashFile(event.target.files[0]);
-    if (context === modalContext)
-      modal.querySelector('#form-workHash').value = hash;
+    const result = await hashing.run(() => sha256File(event.target.files[0]));
+    if (!result) return;
+    input.value = result.value;
+    status.textContent = 'Hash calculated from the file.';
   } catch (e) {
-    modal.querySelector('#modal-error').textContent = e.message;
+    status.textContent = '';
+    error.textContent = e.message;
+  } finally {
+    if (!hashing.pending) submit.disabled = false;
   }
 });
 function handleError(e) {
@@ -400,19 +415,27 @@ root.addEventListener('change', async (event) => {
     }
     if (event.target.id === 'verify-file') {
       const job = state.snapshot.jobs.find((j) => j.id === state.selected),
-        hash = await hashFile(event.target.files[0]),
         target = document.querySelector('#verify-result');
-      if (target && state.selected === job.id)
-        target.textContent =
-          hash.toLowerCase() === job.workHash.toLowerCase()
-            ? 'Matches the work hash.'
-            : 'Does not match the work hash.';
+      target.textContent = 'Hashing file...';
+      try {
+        const result = await verifying.run(() =>
+          sha256File(event.target.files[0]),
+        );
+        if (result)
+          target.textContent =
+            result.value === job.workHash.toLowerCase()
+              ? 'Matches the work hash.'
+              : 'Does not match the work hash.';
+      } catch (e) {
+        target.textContent = e.message;
+      }
     }
   } catch (e) {
     handleError(e);
   }
 });
 modal.addEventListener('close', () => {
+  hashing.cancel();
   modalContext = null;
   const target =
     document.getElementById(modalReturnFocusId) ||

@@ -1,10 +1,38 @@
 from __future__ import annotations
-import argparse, json, os, shutil, socket, subprocess, time
+import argparse, hashlib, json, os, shutil, socket, subprocess, time
 from pathlib import Path
 from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
+# One-byte test files hash slowly, so the hashing race checks are deterministic.
+SLOW_ONE_BYTE_DIGEST = '''
+const digest = crypto.subtle.digest.bind(crypto.subtle);
+crypto.subtle.digest = async (algorithm, data) => {
+  if (data.byteLength === 1) await new Promise((resolve) => setTimeout(resolve, 800));
+  return digest(algorithm, data);
+};
+'''
+SLOW_FILE = {
+    'name': 'slow.bin',
+    'mimeType': 'application/octet-stream',
+    'buffer': b'a',
+}
+FAST_FILE = {
+    'name': 'fast.bin',
+    'mimeType': 'application/octet-stream',
+    'buffer': b'bb',
+}
+FAST_HASH = '0x' + hashlib.sha256(b'bb').hexdigest()
+DEMO = {
+    role: '0x' + digit * 40
+    for role, digit in [
+        ('client', '1'),
+        ('freelancer', '2'),
+        ('arbitrator', '3'),
+        ('outsider', '4'),
+    ]
+}
 
 
 def launch_browser(pw):
@@ -99,6 +127,7 @@ def main():
                 timezone_id='Europe/Vilnius',
             )
             page.set_default_timeout(12000)
+            page.add_init_script(SLOW_ONE_BYTE_DIGEST)
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.goto(origin, wait_until='networkidle')
             expect(page.locator('.bar')).to_contain_text('Simulation')
@@ -157,7 +186,7 @@ def main():
                 page.keyboard.press('Enter')
                 expect(page.locator(selector)).to_be_focused()
             passed(
-                'Keyboard navigation, agreement selection and detail tabs preserve focus after rendering'
+                'Keyboard navigation and agreement selection preserve focus after rendering'
             )
             choose('2')
             account('client')
@@ -184,6 +213,16 @@ def main():
             passed('State filtering works')
             page.get_by_role('button', name='New agreement').click()
             expect(page.locator('#form-title')).to_be_focused()
+            for role in ['freelancer', 'arbitrator']:
+                values = page.locator(f'#form-{role} option').evaluate_all(
+                    'options => options.map(o => o.value)'
+                )
+                assert sorted(values) == [
+                    DEMO['freelancer'],
+                    DEMO['arbitrator'],
+                    DEMO['outsider'],
+                ], values
+            passed('Participants can only be chosen from the other demo accounts')
             screenshot('creation-form.png')
             page.locator('#action-form button[type=submit]').click()
             expect(page.locator('#form-title')).to_have_attribute(
@@ -212,14 +251,54 @@ def main():
             account('freelancer')
             action('acceptJob')
             expect(page.locator('#job-detail .badge')).to_contain_text('In progress')
-            action(
-                'submitWork',
-                {
-                    'workHash': '0x' + 'ab' * 32,
-                },
-            )
+            submit = page.locator('#action-form button[type=submit]')
+            work_hash = page.locator('#form-workHash')
+            page.locator('[data-method="submitWork"]').click()
+            page.locator('#hash-file').set_input_files(SLOW_FILE)
+            expect(page.locator('#hash-status')).to_have_text('Hashing file...')
+            expect(submit).to_be_disabled()
+            page.locator('#hash-file').set_input_files(FAST_FILE)
+            expect(work_hash).to_have_value(FAST_HASH)
+            page.wait_for_timeout(1200)
+            expect(work_hash).to_have_value(FAST_HASH)
+            expect(submit).to_be_enabled()
+            passed('A slower earlier file hash cannot overwrite the latest file hash')
+            page.locator('#hash-file').set_input_files(SLOW_FILE)
+            expect(submit).to_be_disabled()
+            work_hash.fill('0x' + 'ab' * 32)
+            expect(submit).to_be_enabled()
+            page.wait_for_timeout(1200)
+            expect(work_hash).to_have_value('0x' + 'ab' * 32)
+            passed('Typing a hash cancels a pending file hash')
+            page.locator('#hash-file').set_input_files(SLOW_FILE)
+            page.keyboard.press('Escape')
+            expect(page.locator('#modal')).not_to_be_visible()
+            page.locator('[data-method="submitWork"]').click()
+            page.wait_for_timeout(1200)
+            expect(work_hash).to_have_value('')
+            expect(submit).to_be_enabled()
+            passed('Closing the dialog discards a pending file hash')
+            page.locator('#hash-file').set_input_files(FAST_FILE)
+            expect(work_hash).to_have_value(FAST_HASH)
+            submit.click()
+            expect(page.locator('#modal')).not_to_be_visible()
             expect(page.locator('#job-detail .badge')).to_contain_text('In review')
             passed('Freelancer accepts and submits a bytes32 result')
+            verify = page.locator('#verify-result')
+            page.locator('#verify-file').set_input_files(SLOW_FILE)
+            expect(verify).to_have_text('Hashing file...')
+            page.locator('#verify-file').set_input_files(FAST_FILE)
+            expect(verify).to_have_text('Matches the work hash.')
+            page.wait_for_timeout(1200)
+            expect(verify).to_have_text('Matches the work hash.')
+            page.locator('#verify-file').set_input_files(SLOW_FILE)
+            choose('1')
+            choose('0')
+            page.wait_for_timeout(1200)
+            expect(verify).to_have_text('')
+            passed(
+                'File verification shows only the latest file and resets when the agreement changes'
+            )
             account('client')
             action('approveWork')
             expect(page.locator('#job-detail .badge')).to_contain_text('Completed')
@@ -277,6 +356,14 @@ def main():
             action('refundExpiredJob')
             expect(page.locator('#job-detail .badge')).to_contain_text('Cancelled')
             passed('Client refunds accepted but undelivered work after timeout')
+            account('arbitrator')
+            create('Agreement created by another account')
+            choose('5')
+            expect(page.locator('#job-detail dd').first).to_have_text(
+                DEMO['arbitrator'][:6] + '...' + DEMO['arbitrator'][-4:] + ' (you)'
+            )
+            expect(page.locator('[data-method=cancelJob]')).to_be_enabled()
+            passed('Any demo account can create an agreement and becomes its client')
             page.locator('[data-action=nav][data-view=activity]').click()
             expect(page.locator('.activity li')).not_to_have_count(0)
             passed('Activity lists simulated actions')

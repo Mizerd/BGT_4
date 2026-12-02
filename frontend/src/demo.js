@@ -4,6 +4,7 @@ import {
   actionsFor,
   validateDraft,
   validHash,
+  sameAddress,
 } from './model.js';
 export const DEMO_ACCOUNTS = Object.freeze({
   client: '0x' + '1'.repeat(40),
@@ -11,6 +12,8 @@ export const DEMO_ACCOUNTS = Object.freeze({
   arbitrator: '0x' + '3'.repeat(40),
   outsider: '0x' + '4'.repeat(40),
 });
+export const isDemoAccount = (address) =>
+  Object.values(DEMO_ACCOUNTS).some((account) => sameAddress(account, address));
 // In-memory simulation only; never used as a fallback for a failed live call.
 export class DemoService {
   constructor() {
@@ -46,6 +49,8 @@ export class DemoService {
       const errors = validateDraft(payload, this.account, this.now);
       if (Object.keys(errors).length)
         throw new Error(Object.values(errors).join(' '));
+      if (!isDemoAccount(payload.freelancer) || !isDemoAccount(payload.arbitrator))
+        throw new Error('Freelancer and arbitrator must be demo accounts.');
       this.jobs.unshift({
         id: String(this.jobs.length),
         title: payload.title.trim(),
