@@ -46,9 +46,9 @@ dd { margin: 0; }
 .activity li { padding: 8px 12px; }
 .field { margin: 12px 0; }
 .field label { display: block; margin-bottom: 4px; font-weight: 600; }
-.field input { width: 100%; }
+.field input, .field select { width: 100%; }
 .field small { display: block; color: var(--muted); }
-.field input[aria-invalid=true] { border-color: #b3261e; }
+.field input[aria-invalid=true], .field select[aria-invalid=true] { border-color: #b3261e; }
 dialog { width: min(480px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); }
 dialog::backdrop { background: #0006; }
 .end { justify-content: flex-end; margin-top: 16px; }

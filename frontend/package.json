@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node --test test/*.test.js",
+    "test": "node tools/run-tests.js",
     "check": "node tools/check-syntax.js"
   }
 }
