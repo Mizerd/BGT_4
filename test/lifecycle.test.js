@@ -1,92 +1,94 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
-const { State, setup, createJob, submitJob, snapshot } = require("./helpers/escrow");
+const { Busena, paruostiBandymoDuomenis, sukurtiDarba, sukurtiIrPateiktiDarba, gautiBusenosKopija } = require("./helpers/escrow");
 
 describe("Paslaugos eiga", function () {
-  let context;
-  beforeEach(async function () { context = await setup(); });
+  let bandymoDuomenys;
+  beforeEach(async function () {
+    bandymoDuomenys = await paruostiBandymoDuomenis();
+  });
 
   it("išsaugo dalyvius, terminus ir visą įmoką", async function () {
-    const { escrow, client, freelancer, arbitrator, amount, deadline, reviewPeriod, title } = context;
-    const { id, transaction } = await createJob(context);
-    const job = await escrow.getJob(id);
+    const { sutartis, uzsakovas, vykdytojas, arbitras, imoka, pateikimoTerminas, perziurosLaikotarpis, pavadinimas } = bandymoDuomenys;
+    const { darboId, transakcija } = await sukurtiDarba(bandymoDuomenys);
+    const darbas = await sutartis.getJob(darboId);
 
-    expect(id).to.equal(0n);
-    expect(await escrow.jobCount()).to.equal(1n);
-    expect(job.client).to.equal(client.address);
-    expect(job.freelancer).to.equal(freelancer.address);
-    expect(job.arbitrator).to.equal(arbitrator.address);
-    expect(job.title).to.equal(title);
-    expect(job.amount).to.equal(amount);
-    expect(job.deliveryDeadline).to.equal(deadline);
-    expect(job.reviewPeriod).to.equal(reviewPeriod);
-    expect(job.reviewDeadline).to.equal(0n);
-    expect(job.workHash).to.equal(ethers.ZeroHash);
-    expect(job.state).to.equal(State.Funded);
-    expect(await escrow.totalLocked()).to.equal(amount);
-    expect(await escrow.totalWithdrawable()).to.equal(0n);
-    expect(await ethers.provider.getBalance(await escrow.getAddress())).to.equal(amount);
-    await expect(transaction).to.emit(escrow, "JobCreated").withArgs(
-      id, client.address, freelancer.address, arbitrator.address,
-      amount, deadline, reviewPeriod, title
+    expect(darboId).to.equal(0n);
+    expect(await sutartis.jobCount()).to.equal(1n);
+    expect(darbas.client).to.equal(uzsakovas.address);
+    expect(darbas.freelancer).to.equal(vykdytojas.address);
+    expect(darbas.arbitrator).to.equal(arbitras.address);
+    expect(darbas.title).to.equal(pavadinimas);
+    expect(darbas.amount).to.equal(imoka);
+    expect(darbas.deliveryDeadline).to.equal(pateikimoTerminas);
+    expect(darbas.reviewPeriod).to.equal(perziurosLaikotarpis);
+    expect(darbas.reviewDeadline).to.equal(0n);
+    expect(darbas.workHash).to.equal(ethers.ZeroHash);
+    expect(darbas.state).to.equal(Busena.Finansuotas);
+    expect(await sutartis.totalLocked()).to.equal(imoka);
+    expect(await sutartis.totalWithdrawable()).to.equal(0n);
+    expect(await ethers.provider.getBalance(await sutartis.getAddress())).to.equal(imoka);
+    await expect(transakcija).to.emit(sutartis, "JobCreated").withArgs(
+      darboId, uzsakovas.address, vykdytojas.address, arbitras.address,
+      imoka, pateikimoTerminas, perziurosLaikotarpis, pavadinimas
     );
   });
 
   it("patvirtina darbą ir perveda tik atsiimant lėšas", async function () {
-    const { escrow, client, freelancer, amount, workHash, reviewPeriod } = context;
-    const { id } = await createJob(context);
-    await expect(escrow.connect(freelancer).acceptJob(id))
-      .to.emit(escrow, "JobAccepted").withArgs(id, freelancer.address);
-    expect((await escrow.getJob(id)).state).to.equal(State.InProgress);
+    const { sutartis, uzsakovas, vykdytojas, imoka, rezultatoMaisas, perziurosLaikotarpis } = bandymoDuomenys;
+    const { darboId } = await sukurtiDarba(bandymoDuomenys);
+    await expect(sutartis.connect(vykdytojas).acceptJob(darboId))
+      .to.emit(sutartis, "JobAccepted").withArgs(darboId, vykdytojas.address);
+    expect((await sutartis.getJob(darboId)).state).to.equal(Busena.Vykdomas);
 
-    const submission = await escrow.connect(freelancer).submitWork(id, workHash);
-    const receipt = await submission.wait();
-    const block = await ethers.provider.getBlock(receipt.blockNumber);
-    const reviewDeadline = BigInt(block.timestamp) + reviewPeriod;
-    await expect(submission).to.emit(escrow, "WorkSubmitted")
-      .withArgs(id, freelancer.address, workHash, reviewDeadline);
-    expect((await escrow.getJob(id)).state).to.equal(State.Submitted);
+    const pateikimoTransakcija = await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+    const kvitas = await pateikimoTransakcija.wait();
+    const blokas = await ethers.provider.getBlock(kvitas.blockNumber);
+    const perziurosTerminas = BigInt(blokas.timestamp) + perziurosLaikotarpis;
+    await expect(pateikimoTransakcija).to.emit(sutartis, "WorkSubmitted")
+      .withArgs(darboId, vykdytojas.address, rezultatoMaisas, perziurosTerminas);
+    expect((await sutartis.getJob(darboId)).state).to.equal(Busena.Pateiktas);
 
-    await expect(escrow.connect(client).approveWork(id))
-      .to.emit(escrow, "JobCompleted").withArgs(id, freelancer.address, amount);
-    expect((await escrow.getJob(id)).state).to.equal(State.Completed);
-    expect(await escrow.totalLocked()).to.equal(0n);
-    expect(await escrow.totalWithdrawable()).to.equal(amount);
-    expect(await escrow.balances(freelancer.address)).to.equal(amount);
-    expect(await ethers.provider.getBalance(await escrow.getAddress())).to.equal(amount);
+    await expect(sutartis.connect(uzsakovas).approveWork(darboId))
+      .to.emit(sutartis, "JobCompleted").withArgs(darboId, vykdytojas.address, imoka);
+    expect((await sutartis.getJob(darboId)).state).to.equal(Busena.Uzbaigtas);
+    expect(await sutartis.totalLocked()).to.equal(0n);
+    expect(await sutartis.totalWithdrawable()).to.equal(imoka);
+    expect(await sutartis.balances(vykdytojas.address)).to.equal(imoka);
+    expect(await ethers.provider.getBalance(await sutartis.getAddress())).to.equal(imoka);
 
-    await expect(escrow.connect(freelancer).withdraw())
-      .to.changeEtherBalances([escrow, freelancer], [-amount, amount]);
-    expect(await escrow.balances(freelancer.address)).to.equal(0n);
-    expect(await escrow.totalWithdrawable()).to.equal(0n);
-    expect(await ethers.provider.getBalance(await escrow.getAddress())).to.equal(0n);
+    await expect(sutartis.connect(vykdytojas).withdraw())
+      .to.changeEtherBalances([sutartis, vykdytojas], [-imoka, imoka]);
+    expect(await sutartis.balances(vykdytojas.address)).to.equal(0n);
+    expect(await sutartis.totalWithdrawable()).to.equal(0n);
+    expect(await ethers.provider.getBalance(await sutartis.getAddress())).to.equal(0n);
   });
 
   it("neišmoka to paties atlygio du kartus", async function () {
-    const { escrow, client, freelancer, amount } = context;
-    const id = await submitJob(context);
-    await escrow.connect(client).approveWork(id);
-    await expect(escrow.connect(freelancer).withdraw())
-      .to.emit(escrow, "Withdrawal").withArgs(freelancer.address, amount);
-    const before = await snapshot(context, id);
-    await expect(escrow.connect(freelancer).withdraw())
-      .to.be.revertedWithCustomError(escrow, "NothingToWithdraw");
-    expect(await snapshot(context, id)).to.deep.equal(before);
+    const { sutartis, uzsakovas, vykdytojas, imoka } = bandymoDuomenys;
+    const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    await sutartis.connect(uzsakovas).approveWork(darboId);
+    await expect(sutartis.connect(vykdytojas).withdraw())
+      .to.emit(sutartis, "Withdrawal").withArgs(vykdytojas.address, imoka);
+    const busenaPries = await gautiBusenosKopija(bandymoDuomenys, darboId);
+    await expect(sutartis.connect(vykdytojas).withdraw())
+      .to.be.revertedWithCustomError(sutartis, "NothingToWithdraw");
+    expect(await gautiBusenosKopija(bandymoDuomenys, darboId)).to.deep.equal(busenaPries);
   });
 
   it("atskirai saugo kelių užsakymų lėšas", async function () {
-    const { escrow, client, amount } = context;
-    const first = await createJob(context);
-    const second = await createJob(context, { title: "Antra paslauga", amount: amount * 2n });
-    const untouched = await escrow.getJob(second.id);
-    await escrow.connect(client).cancelJob(first.id);
+    const { sutartis, uzsakovas, imoka } = bandymoDuomenys;
+    const pirmasDarbas = await sukurtiDarba(bandymoDuomenys);
+    const antrasDarbas = await sukurtiDarba(bandymoDuomenys, { pavadinimas: "Antra paslauga", imoka: imoka * 2n });
+    const antroDarboBusena = await sutartis.getJob(antrasDarbas.darboId);
+    await sutartis.connect(uzsakovas).cancelJob(pirmasDarbas.darboId);
 
-    expect(first.id).to.equal(0n);
-    expect(second.id).to.equal(1n);
-    expect(await escrow.getJob(second.id)).to.deep.equal(untouched);
-    expect(await escrow.totalLocked()).to.equal(amount * 2n);
-    expect(await escrow.totalWithdrawable()).to.equal(amount);
-    expect(await escrow.balances(client.address)).to.equal(amount);
-    expect(await ethers.provider.getBalance(await escrow.getAddress())).to.equal(amount * 3n);
+    expect(pirmasDarbas.darboId).to.equal(0n);
+    expect(antrasDarbas.darboId).to.equal(1n);
+    expect(await sutartis.getJob(antrasDarbas.darboId)).to.deep.equal(antroDarboBusena);
+    expect(await sutartis.totalLocked()).to.equal(imoka * 2n);
+    expect(await sutartis.totalWithdrawable()).to.equal(imoka);
+    expect(await sutartis.balances(uzsakovas.address)).to.equal(imoka);
+    expect(await ethers.provider.getBalance(await sutartis.getAddress())).to.equal(imoka * 3n);
   });
 });

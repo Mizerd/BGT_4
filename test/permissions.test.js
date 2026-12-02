@@ -1,67 +1,69 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
-const { setup, createJob, submitJob, snapshot } = require("./helpers/escrow");
+const { paruostiBandymoDuomenis, sukurtiDarba, sukurtiIrPateiktiDarba, gautiBusenosKopija } = require("./helpers/escrow");
 
 describe("Dalyvių teisės", function () {
-  let context;
-  beforeEach(async function () { context = await setup(); });
+  let bandymoDuomenys;
+  beforeEach(async function () {
+    bandymoDuomenys = await paruostiBandymoDuomenis();
+  });
 
-  async function rejectWithoutChanges(id, action, error = "Unauthorized") {
-    const before = await snapshot(context, id);
-    await expect(action()).to.be.revertedWithCustomError(context.escrow, error);
-    expect(await snapshot(context, id)).to.deep.equal(before);
+  async function tikrintiAtmetimaBePakeitimu(darboId, veiksmas, laukiamaKlaida = "Unauthorized") {
+    const busenaPries = await gautiBusenosKopija(bandymoDuomenys, darboId);
+    await expect(veiksmas()).to.be.revertedWithCustomError(bandymoDuomenys.sutartis, laukiamaKlaida);
+    expect(await gautiBusenosKopija(bandymoDuomenys, darboId)).to.deep.equal(busenaPries);
   }
 
   it("reikalauja skirtingų nenulinių dalyvių adresų", async function () {
-    const { escrow, client, freelancer, arbitrator, amount, deadline, reviewPeriod, title } = context;
-    for (const [worker, judge] of [
-      [ethers.ZeroAddress, arbitrator.address],
-      [freelancer.address, ethers.ZeroAddress],
-      [client.address, arbitrator.address],
-      [freelancer.address, client.address],
-      [freelancer.address, freelancer.address]
+    const { sutartis, uzsakovas, vykdytojas, arbitras, imoka, pateikimoTerminas, perziurosLaikotarpis, pavadinimas } = bandymoDuomenys;
+    for (const [vykdytojoAdresas, arbitroAdresas] of [
+      [ethers.ZeroAddress, arbitras.address],
+      [vykdytojas.address, ethers.ZeroAddress],
+      [uzsakovas.address, arbitras.address],
+      [vykdytojas.address, uzsakovas.address],
+      [vykdytojas.address, vykdytojas.address]
     ]) {
-      await expect(escrow.connect(client).createJob(
-        worker, judge, title, deadline, reviewPeriod, { value: amount }
-      )).to.be.revertedWithCustomError(escrow, "InvalidParticipants");
+      await expect(sutartis.connect(uzsakovas).createJob(
+        vykdytojoAdresas, arbitroAdresas, pavadinimas, pateikimoTerminas, perziurosLaikotarpis, { value: imoka }
+      )).to.be.revertedWithCustomError(sutartis, "InvalidParticipants");
     }
-    expect(await escrow.jobCount()).to.equal(0n);
-    expect(await escrow.totalLocked()).to.equal(0n);
-    expect(await ethers.provider.getBalance(await escrow.getAddress())).to.equal(0n);
+    expect(await sutartis.jobCount()).to.equal(0n);
+    expect(await sutartis.totalLocked()).to.equal(0n);
+    expect(await ethers.provider.getBalance(await sutartis.getAddress())).to.equal(0n);
   });
 
   it("pašalinis asmuo negali priimti darbo", async function () {
-    const { escrow, outsider } = context;
-    const { id } = await createJob(context);
-    await rejectWithoutChanges(id, () => escrow.connect(outsider).acceptJob(id));
+    const { sutartis, pasalinis } = bandymoDuomenys;
+    const { darboId } = await sukurtiDarba(bandymoDuomenys);
+    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(pasalinis).acceptJob(darboId));
   });
 
   it("pašalinis asmuo negali pateikti darbo", async function () {
-    const { escrow, freelancer, outsider, workHash } = context;
-    const { id } = await createJob(context);
-    await escrow.connect(freelancer).acceptJob(id);
-    await rejectWithoutChanges(id, () => escrow.connect(outsider).submitWork(id, workHash));
+    const { sutartis, vykdytojas, pasalinis, rezultatoMaisas } = bandymoDuomenys;
+    const { darboId } = await sukurtiDarba(bandymoDuomenys);
+    await sutartis.connect(vykdytojas).acceptJob(darboId);
+    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(pasalinis).submitWork(darboId, rezultatoMaisas));
   });
 
   it("pašalinis asmuo negali patvirtinti atlygio", async function () {
-    const { escrow, outsider } = context;
-    const id = await submitJob(context);
-    await rejectWithoutChanges(id, () => escrow.connect(outsider).approveWork(id));
+    const { sutartis, pasalinis } = bandymoDuomenys;
+    const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(pasalinis).approveWork(darboId));
   });
 
   it("ginčą gali išspręsti tik paskirtas arbitras", async function () {
-    const { escrow, client, freelancer, outsider, amount } = context;
-    const id = await submitJob(context);
-    await escrow.connect(client).openDispute(id);
-    for (const account of [client, freelancer, outsider]) {
-      await rejectWithoutChanges(id, () => escrow.connect(account).resolveDispute(id, amount));
+    const { sutartis, uzsakovas, vykdytojas, pasalinis, imoka } = bandymoDuomenys;
+    const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    await sutartis.connect(uzsakovas).openDispute(darboId);
+    for (const paskyra of [uzsakovas, vykdytojas, pasalinis]) {
+      await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(paskyra).resolveDispute(darboId, imoka));
     }
   });
 
   it("pašalinis asmuo negali atsiimti kito dalyvio atlygio", async function () {
-    const { escrow, client, outsider } = context;
-    const id = await submitJob(context);
-    await escrow.connect(client).approveWork(id);
-    await rejectWithoutChanges(id, () => escrow.connect(outsider).withdraw(), "NothingToWithdraw");
+    const { sutartis, uzsakovas, pasalinis } = bandymoDuomenys;
+    const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    await sutartis.connect(uzsakovas).approveWork(darboId);
+    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(pasalinis).withdraw(), "NothingToWithdraw");
   });
 });
