@@ -1,0 +1,16 @@
+{
+  "name": "trustescrow-student2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TrustEscrow Student 2 frontend; no runtime npm dependencies",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test test/*.test.js",
+    "check": "node tools/check-syntax.js"
+  }
+}
