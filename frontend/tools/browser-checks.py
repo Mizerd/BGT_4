@@ -144,12 +144,35 @@ def main():
             create('Logo package')
             expect(page.locator('.row')).to_have_count(3)
             passed('Validated creation inserts agreements')
+            page.locator('#nav-activity').click()
+            expect(page.locator('#nav-activity')).to_have_attribute(
+                'aria-current', 'page'
+            )
+            expect(page.locator('#nav-agreements')).not_to_have_attribute(
+                'aria-current', 'page'
+            )
+            passed('Navigation marks the current view')
+            for selector in ['#nav-activity', '#nav-agreements', '#agreement-1']:
+                page.locator(selector).focus()
+                page.keyboard.press('Enter')
+                expect(page.locator(selector)).to_be_focused()
+            passed(
+                'Keyboard navigation, agreement selection and detail tabs preserve focus after rendering'
+            )
             choose('2')
             account('client')
             action('cancelJob')
             expect(page.locator('#job-detail .badge')).to_contain_text('Cancelled')
             passed('Client cancels a funded agreement')
-            choose('0')
+            for key in ['agreements', 'activity']:
+                page.locator('#nav-' + key).click()
+                duplicates = page.evaluate(
+                    "() => { const ids=[...document.querySelectorAll('[id]')].map(e=>e.id); return ids.filter((id,i)=>ids.indexOf(id)!==i); }"
+                )
+                assert not duplicates, f'Duplicate DOM IDs in {key}: {duplicates}'
+            passed('DOM IDs are unique in both views')
+            page.locator('#nav-agreements').click()
+            page.locator('#agreement-0').click()
             screenshot('agreements.png')
             page.locator('#job-search').fill('portal')
             expect(page.locator('.row')).to_have_count(1)
@@ -168,7 +191,10 @@ def main():
             )
             page.keyboard.press('Escape')
             expect(page.locator('#modal')).not_to_be_visible()
-            passed('Form validation, keyboard focus and Escape dismissal')
+            expect(page.locator('#create-agreement')).to_be_focused()
+            passed(
+                'Form validation, Escape dismissal and focus return to the dialog opener'
+            )
             for width in [320, 390, 768, 1500]:
                 page.set_viewport_size(
                     {
@@ -254,7 +280,7 @@ def main():
             page.locator('[data-action=nav][data-view=activity]').click()
             expect(page.locator('.activity li')).not_to_have_count(0)
             passed('Activity lists simulated actions')
-            page.locator('[data-action=reset-demo]').click()
+            page.locator('#reset-demo').click()
             page.locator('[data-action=nav][data-view=agreements]').click()
             expect(page.locator('.row')).to_have_count(0)
             passed('Reset returns the simulation to an empty base')
