@@ -2,51 +2,64 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ethers, artifacts, network } = require("hardhat");
 
-async function deploy() {
-  const { chainId } = await ethers.provider.getNetwork();
-  if (chainId !== 31337n) throw new Error("This deployment script currently supports local chain 31337 only.");
+async function idiegtiSutarti() {
+  const { chainId: tinkloId } = await ethers.provider.getNetwork();
+  if (tinkloId !== 31337n) {
+    throw new Error("Sutartį galima diegti tik vietiniame tinkle (31337).");
+  }
 
-  const signers = await ethers.getSigners();
-  if (signers.length < 4) throw new Error("Start the local node with at least four unlocked accounts.");
-  const [client, freelancer, arbitrator, outsider] = signers;
-  const factory = await ethers.getContractFactory("TrustEscrow", client);
-  const contract = await factory.deploy();
-  const receipt = await contract.deploymentTransaction().wait();
-  const participants = {
-    client: client.address,
-    freelancer: freelancer.address,
-    arbitrator: arbitrator.address,
-    outsider: outsider.address
+  const paskyros = await ethers.getSigners();
+  if (paskyros.length < 4) {
+    throw new Error("Paleiskite vietinį mazgą su bent keturiomis atrakintomis paskyromis.");
+  }
+
+  const [uzsakovas, vykdytojas, arbitras, pasalinis] = paskyros;
+  const sutartiesGamykla = await ethers.getContractFactory("TrustEscrow", uzsakovas);
+  const sutartis = await sutartiesGamykla.deploy();
+  const diegimoTransakcija = sutartis.deploymentTransaction();
+  const kvitas = await diegimoTransakcija.wait();
+  const { hash: transakcijosMaisas, blockNumber: blokoNumeris } = kvitas;
+
+  const dalyviai = {
+    client: uzsakovas.address,
+    freelancer: vykdytojas.address,
+    arbitrator: arbitras.address,
+    outsider: pasalinis.address
   };
-
   const { abi } = await artifacts.readArtifact("TrustEscrow");
-  const metadata = {
+  const diegimoDuomenys = {
     contractName: "TrustEscrow",
-    address: await contract.getAddress(),
-    chainId: Number(chainId),
+    address: await sutartis.getAddress(),
+    chainId: Number(tinkloId),
     network: network.name,
-    deploymentTransaction: receipt.hash,
-    blockNumber: receipt.blockNumber,
-    participants,
+    deploymentTransaction: transakcijosMaisas,
+    blockNumber: blokoNumeris,
+    participants: dalyviai,
     abi
   };
-  const directory = path.join(__dirname, "..", "deployments");
-  const filename = path.join(directory, `${chainId}.json`);
-  fs.mkdirSync(directory, { recursive: true });
-  fs.writeFileSync(filename, `${JSON.stringify(metadata, null, 2)}\n`);
 
-  console.log(`TrustEscrow: ${metadata.address}`);
-  console.log(`Chain: ${chainId}, deployment: ${receipt.hash}`);
-  console.table(participants);
-  console.log(`Address and ABI: deployments/${chainId}.json`);
-  return { contract, participants, receipt, signers, metadata };
+  const katalogas = path.join(__dirname, "..", "deployments");
+  const failoKelias = path.join(katalogas, `${tinkloId}.json`);
+  fs.mkdirSync(katalogas, { recursive: true });
+  fs.writeFileSync(failoKelias, `${JSON.stringify(diegimoDuomenys, null, 2)}\n`);
+
+  console.log(`Sutarties adresas: ${diegimoDuomenys.address}`);
+  console.log(`Tinklo ID: ${tinkloId}, diegimo transakcijos maišas: ${transakcijosMaisas}`);
+  console.table({
+    "Užsakovas": dalyviai.client,
+    "Vykdytojas": dalyviai.freelancer,
+    "Arbitras": dalyviai.arbitrator,
+    "Pašalinis": dalyviai.outsider
+  });
+  console.log(`Sutarties adresas ir ABI įrašyti į deployments/${tinkloId}.json`);
+  return { sutartis, dalyviai, kvitas, paskyros, diegimoDuomenys };
 }
 
 if (require.main === module) {
-  deploy().catch((error) => {
-    console.error(error.shortMessage || error.message);
+  idiegtiSutarti().catch((klaida) => {
+    console.error(`Diegimo klaida: ${klaida.shortMessage || klaida.message}`);
     process.exitCode = 1;
   });
 }
 
-module.exports = { deploy };
+module.exports = { idiegtiSutarti };
