@@ -1,72 +1,107 @@
 const assert = require("node:assert/strict");
 const { ethers } = require("hardhat");
-const { deploy } = require("./deploy");
+const { idiegtiSutarti } = require("./deploy");
 
-async function confirmed(label, transaction) {
-  const receipt = await (await transaction).wait();
-  assert.equal(receipt.status, 1);
-  console.log(`${label}: ${receipt.hash}`);
-  return receipt;
+async function patvirtintiTransakcija(pavadinimas, transakcijosUzklausa) {
+  const transakcija = await transakcijosUzklausa;
+  const kvitas = await transakcija.wait();
+  assert.equal(kvitas.status, 1);
+  console.log(`${pavadinimas}: ${kvitas.hash}`);
+  return kvitas;
 }
 
-async function main() {
-  const { contract, signers } = await deploy();
-  const [client, freelancer, arbitrator, outsider] = signers;
-  const amount = ethers.parseEther("0.01");
-  const { timestamp } = await ethers.provider.getBlock("latest");
-
-  await confirmed("Create job", contract.createJob(
-    freelancer.address, arbitrator.address, "Svetainės maketas", timestamp + 86400, 3600,
-    { value: amount }
-  ));
-  const before = Array.from(await contract.getJob(0));
-  await assert.rejects(async () => {
-    await (await contract.connect(outsider).acceptJob(0, { gasLimit: 200000 })).wait();
+async function tikrintiNeleistinaPriemima(sutartis, pasalinis, pirmoDarboId, imoka) {
+  const busenaPries = Array.from(await sutartis.getJob(pirmoDarboId));
+  await assert.rejects(async function () {
+    const transakcija = await sutartis.connect(pasalinis).acceptJob(pirmoDarboId, { gasLimit: 200000 });
+    await transakcija.wait();
   }, /Unauthorized/);
-  assert.deepEqual(Array.from(await contract.getJob(0)), before);
-  assert.equal(await contract.totalLocked(), amount);
-  assert.equal(await contract.totalWithdrawable(), 0n);
-  console.log("Unauthorized acceptance rejected; job and accounting unchanged.");
 
-  await confirmed("Accept job", contract.connect(freelancer).acceptJob(0));
-  await confirmed("Submit work", contract.connect(freelancer).submitWork(0, ethers.id("demo-result-v1")));
-  await confirmed("Approve work", contract.approveWork(0));
-  assert.equal((await contract.getJob(0)).state, 3n);
-  assert.equal(await contract.balances(freelancer.address), amount);
-  assert.equal(await contract.totalLocked(), 0n);
+  const busenaPo = Array.from(await sutartis.getJob(pirmoDarboId));
+  assert.deepEqual(busenaPo, busenaPries);
+  assert.equal(await sutartis.totalLocked(), imoka);
+  assert.equal(await sutartis.totalWithdrawable(), 0n);
+  console.log("Pašalinio dalyvio bandymas priimti darbą atmestas. Darbo būsena ir apskaita nepasikeitė.");
+}
 
-  const freelancerBefore = await ethers.provider.getBalance(freelancer.address);
-  const payment = await confirmed("Withdraw payment", contract.connect(freelancer).withdraw());
-  const freelancerAfter = await ethers.provider.getBalance(freelancer.address);
-  assert.equal(freelancerAfter - freelancerBefore + payment.fee, amount);
-  assert.equal(await contract.balances(freelancer.address), 0n);
-
-  await confirmed("Create second job", contract.createJob(
-    freelancer.address, arbitrator.address, "Dokumentacijos peržiūra", timestamp + 86400, 3600,
-    { value: amount }
+async function demonstruotiDarboApmokejima(sutartis, vykdytojas, pirmoDarboId, imoka) {
+  await patvirtintiTransakcija("Darbas priimtas", sutartis.connect(vykdytojas).acceptJob(pirmoDarboId));
+  const rezultatoMaisas = ethers.id("demo-result-v1");
+  await patvirtintiTransakcija("Darbas pateiktas", sutartis.connect(vykdytojas).submitWork(
+    pirmoDarboId, rezultatoMaisas
   ));
-  await confirmed("Cancel second job", contract.cancelJob(1));
-  assert.equal((await contract.getJob(1)).state, 4n);
-  assert.equal(await contract.balances(client.address), amount);
+  await patvirtintiTransakcija("Darbas patvirtintas", sutartis.approveWork(pirmoDarboId));
 
-  const clientBefore = await ethers.provider.getBalance(client.address);
-  const refund = await confirmed("Withdraw refund", contract.withdraw());
-  const clientAfter = await ethers.provider.getBalance(client.address);
-  assert.equal(clientAfter - clientBefore + refund.fee, amount);
-  assert.equal(await contract.totalLocked(), 0n);
-  assert.equal(await contract.totalWithdrawable(), 0n);
-  assert.equal(await ethers.provider.getBalance(await contract.getAddress()), 0n);
+  const darbas = await sutartis.getJob(pirmoDarboId);
+  assert.equal(darbas.state, 3n);
+  assert.equal(await sutartis.balances(vykdytojas.address), imoka);
+  assert.equal(await sutartis.totalLocked(), 0n);
+
+  const likutisPries = await ethers.provider.getBalance(vykdytojas.address);
+  const kvitas = await patvirtintiTransakcija("Atlygis atsiimtas", sutartis.connect(vykdytojas).withdraw());
+  const likutisPo = await ethers.provider.getBalance(vykdytojas.address);
+  const gautasAtlygis = likutisPo - likutisPries + kvitas.fee;
+  assert.equal(gautasAtlygis, imoka);
+  assert.equal(await sutartis.balances(vykdytojas.address), 0n);
+  return gautasAtlygis;
+}
+
+async function demonstruotiImokosGrazinima(sutartis, dalyviai, pateikimoTerminas, perziurosLaikotarpis, imoka) {
+  const { uzsakovas, vykdytojas, arbitras } = dalyviai;
+  const antroDarboId = await sutartis.jobCount();
+  await patvirtintiTransakcija("Antras darbas sukurtas", sutartis.createJob(
+    vykdytojas.address, arbitras.address, "Dokumentacijos peržiūra",
+    pateikimoTerminas, perziurosLaikotarpis, { value: imoka }
+  ));
+  await patvirtintiTransakcija("Antras darbas atšauktas", sutartis.cancelJob(antroDarboId));
+
+  const darbas = await sutartis.getJob(antroDarboId);
+  assert.equal(darbas.state, 4n);
+  assert.equal(await sutartis.balances(uzsakovas.address), imoka);
+
+  const likutisPries = await ethers.provider.getBalance(uzsakovas.address);
+  const kvitas = await patvirtintiTransakcija("Grąžinta įmoka atsiimta", sutartis.withdraw());
+  const likutisPo = await ethers.provider.getBalance(uzsakovas.address);
+  const grazintaImoka = likutisPo - likutisPries + kvitas.fee;
+  assert.equal(grazintaImoka, imoka);
+  return grazintaImoka;
+}
+
+async function vykdytiDemonstracija() {
+  const { sutartis, paskyros } = await idiegtiSutarti();
+  const [uzsakovas, vykdytojas, arbitras, pasalinis] = paskyros;
+  const imoka = ethers.parseEther("0.01");
+  const blokas = await ethers.provider.getBlock("latest");
+  const pateikimoTerminas = blokas.timestamp + 86400;
+  const perziurosLaikotarpis = 3600;
+
+  const pirmoDarboId = await sutartis.jobCount();
+  await patvirtintiTransakcija("Pirmas darbas sukurtas", sutartis.createJob(
+    vykdytojas.address, arbitras.address, "Svetainės maketas",
+    pateikimoTerminas, perziurosLaikotarpis, { value: imoka }
+  ));
+  await tikrintiNeleistinaPriemima(sutartis, pasalinis, pirmoDarboId, imoka);
+  const gautasAtlygis = await demonstruotiDarboApmokejima(sutartis, vykdytojas, pirmoDarboId, imoka);
+  const grazintaImoka = await demonstruotiImokosGrazinima(
+    sutartis, { uzsakovas, vykdytojas, arbitras }, pateikimoTerminas, perziurosLaikotarpis, imoka
+  );
+
+  assert.equal(await sutartis.totalLocked(), 0n);
+  assert.equal(await sutartis.totalWithdrawable(), 0n);
+  const sutartiesAdresas = await sutartis.getAddress();
+  const sutartiesLikutis = await ethers.provider.getBalance(sutartiesAdresas);
+  assert.equal(sutartiesLikutis, 0n);
 
   console.table({
-    completedJobs: 1,
-    cancelledJobs: 1,
-    freelancerPaymentWei: amount.toString(),
-    clientRefundWei: amount.toString(),
-    remainingContractWei: "0"
+    "Užbaigta darbų": 1,
+    "Atšaukta darbų": 1,
+    "Vykdytojo atlygis (wei)": gautasAtlygis.toString(),
+    "Užsakovui grąžinta įmoka (wei)": grazintaImoka.toString(),
+    "Sutarties likutis (wei)": sutartiesLikutis.toString()
   });
 }
 
-main().catch((error) => {
-  console.error(error.shortMessage || error.message);
+vykdytiDemonstracija().catch((klaida) => {
+  console.error(`Demonstracijos klaida: ${klaida.shortMessage || klaida.message}`);
   process.exitCode = 1;
 });
