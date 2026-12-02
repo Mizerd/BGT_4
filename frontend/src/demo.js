@@ -112,7 +112,7 @@ export class DemoService {
       method,
       jobId,
       account: this.account,
-      time: Date.now(),
+      time: this.now,
     };
     this.history.unshift(entry);
     return entry;

@@ -36,7 +36,8 @@ const state = {
   error: '',
   writing: false,
 };
-let modalContext = null;
+let modalContext = null,
+  modalReturnFocusId = null;
 const badge = (job) =>
   `<span class="badge state-${job.state}">${LABELS[job.state]}</span>`;
 function announce(text) {
@@ -44,19 +45,19 @@ function announce(text) {
 }
 function render() {
   const active = document.activeElement,
-    focusId = active?.id,
+    focusId = root.contains(active) ? active.id : null,
     selection =
       typeof active?.selectionStart === 'number'
         ? [active.selectionStart, active.selectionEnd]
         : null;
-  root.innerHTML = `<header class="bar"><h1>TrustEscrow</h1><span class="muted">Simulation</span>
+  root.innerHTML = `<header class="bar"><h1 id="page-title" tabindex="-1">TrustEscrow</h1><span class="muted">Simulation</span>
     <nav>${[
       ['agreements', 'Agreements'],
       ['activity', 'Activity'],
     ]
       .map(
         ([key, label]) =>
-          `<button data-action="nav" data-view="${key}" ${state.view === key ? 'aria-current="page"' : ''}>${label}</button>`,
+          `<button id="nav-${key}" data-action="nav" data-view="${key}" ${state.view === key ? 'aria-current="page"' : ''}>${label}</button>`,
       )
       .join('')}</nav>
     <div class="controls"><label>Account <select id="demo-role">${Object.keys(
@@ -68,8 +69,8 @@ function render() {
       )
       .join(
         '',
-      )}</select></label><span>Now: ${date(state.snapshot.now)}</span><button data-action="advance">+8 days</button><button data-action="reset-demo">Reset</button></div></header>
-    <main>${state.error ? `<p class="error" role="alert">${esc(state.error)} <button data-action="dismiss-error">Dismiss</button></p>` : ''}${state.view === 'activity' ? renderActivity() : renderAgreements()}</main>`;
+      )}</select></label><span>Now: ${date(state.snapshot.now)}</span><button id="advance-demo-clock" data-action="advance">+8 days</button><button id="reset-demo" data-action="reset-demo">Reset</button></div></header>
+    <main>${state.error ? `<p class="error" role="alert">${esc(state.error)} <button id="dismiss-error" data-action="dismiss-error">Dismiss</button></p>` : ''}${state.view === 'activity' ? renderActivity() : renderAgreements()}</main>`;
   if (focusId) {
     const replacement = document.getElementById(focusId);
     if (replacement) {
@@ -92,9 +93,9 @@ function filteredJobs() {
 function renderAgreements() {
   const s = state.snapshot,
     jobs = filteredJobs();
-  return `<div class="toolbar"><input id="job-search" type="search" value="${esc(state.query)}" placeholder="Search"><select id="state-filter"><option value="all">All states</option>${LABELS.map((label, i) => `<option value="${i}" ${state.filter === String(i) ? 'selected' : ''}>${label}</option>`).join('')}</select><button class="primary" data-action="create" ${state.writing ? 'disabled' : ''}>New agreement</button></div>
-    ${s.balance > 0n ? `<p>Credit: ${formatEth(s.balance)} ETH <button data-action="withdraw" ${state.writing ? 'disabled' : ''}>Withdraw</button></p>` : ''}
-    <div class="split"><section class="list" aria-label="Agreements">${jobs.length ? jobs.map((job) => `<button class="row ${job.id === state.selected ? 'selected' : ''}" data-action="select-job" data-id="${job.id}" aria-pressed="${job.id === state.selected}"><span class="title">${esc(job.title)}</span><span class="muted">#${job.id} · ${formatEth(job.amount)} ETH</span>${badge(job)}</button>`).join('') : `<p class="empty muted">${s.jobs.length ? 'No matches.' : 'No agreements.'}</p>`}</section><section id="job-detail" aria-label="Selected agreement">${renderDetail()}</section></div>`;
+  return `<div class="toolbar"><input id="job-search" type="search" value="${esc(state.query)}" placeholder="Search" aria-label="Search agreements"><select id="state-filter" aria-label="Filter by state"><option value="all">All states</option>${LABELS.map((label, i) => `<option value="${i}" ${state.filter === String(i) ? 'selected' : ''}>${label}</option>`).join('')}</select><button id="create-agreement" class="primary" data-action="create" ${state.writing ? 'disabled' : ''}>New agreement</button></div>
+    ${s.balance > 0n ? `<p>Credit: ${formatEth(s.balance)} ETH <button id="withdraw-credit" data-action="withdraw" ${state.writing ? 'disabled' : ''}>Withdraw</button></p>` : ''}
+    <div class="split"><section class="list" aria-label="Agreements">${jobs.length ? jobs.map((job) => `<button id="agreement-${job.id}" class="row ${job.id === state.selected ? 'selected' : ''}" data-action="select-job" data-id="${job.id}" aria-pressed="${job.id === state.selected}"><span class="title">${esc(job.title)}</span><span class="muted">#${job.id} · ${formatEth(job.amount)} ETH</span>${badge(job)}</button>`).join('') : `<p class="empty muted">${s.jobs.length ? 'No matches.' : 'No agreements.'}</p>`}</section><section id="job-detail" aria-label="Selected agreement">${renderDetail()}</section></div>`;
 }
 function renderDetail() {
   const job = state.snapshot.jobs.find((x) => x.id === state.selected);
@@ -116,14 +117,14 @@ function renderDetail() {
   if (job.workHash !== ZERO_HASH)
     rows.push(['Work hash', `<span class="mono">${esc(job.workHash)}</span>`]);
   const blocked = actions.filter((a) => !a.enabled).map((a) => a.detail);
-  return `<h2>${esc(job.title)}</h2><p>#${job.id} · ${badge(job)} · ${formatEth(job.amount)} ETH</p>
+  return `<h2 id="agreement-title" tabindex="-1">${esc(job.title)}</h2><p>#${job.id} · ${badge(job)} · ${formatEth(job.amount)} ETH</p>
     <dl>${rows.map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('')}</dl>
     ${job.workHash !== ZERO_HASH ? '<div class="field"><label for="verify-file">Check a file against the hash (SHA-256)</label><input id="verify-file" type="file"><p id="verify-result" role="status"></p></div>' : ''}
-    ${actions.length ? `<div class="actions">${actions.map((a) => `<button data-action="job-action" data-method="${a.method}" data-id="${job.id}" title="${esc(a.detail)}" ${!a.enabled || state.writing ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>${blocked.length ? `<p class="muted">${esc(blocked.join(' '))}</p>` : ''}` : ''}`;
+    ${actions.length ? `<div class="actions">${actions.map((a) => `<button id="action-${job.id}-${a.method}" data-action="job-action" data-method="${a.method}" data-id="${job.id}" title="${esc(a.detail)}" ${!a.enabled || state.writing ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>${blocked.length ? `<p class="muted">${esc(blocked.join(' '))}</p>` : ''}` : ''}`;
 }
 function renderActivity() {
   return demo.history.length
-    ? `<ul class="activity">${demo.history.map((entry) => `<li>${esc(methodLabel(entry.method))}${entry.jobId != null ? ' #' + esc(entry.jobId) : ''} <span class="mono">${shortAddress(entry.account)}</span> <span class="muted">${new Date(entry.time).toLocaleString('en-GB')}</span></li>`).join('')}</ul>`
+    ? `<ul class="activity">${demo.history.map((entry) => `<li>${esc(methodLabel(entry.method))}${entry.jobId != null ? ' #' + esc(entry.jobId) : ''} <span class="mono">${shortAddress(entry.account)}</span> <span class="muted">${date(entry.time)}</span></li>`).join('')}</ul>`
     : '<p class="muted">No activity.</p>';
 }
 async function refresh() {
@@ -146,6 +147,10 @@ async function perform(method, jobId, payload = {}) {
     state.writing = false;
     render();
   }
+}
+function showDialog() {
+  modalReturnFocusId = document.activeElement?.id ?? null;
+  modal.showModal();
 }
 function field(name, label, value = '', extra = '', hint = '') {
   return `<div class="field"><label for="form-${name}">${label}</label><input id="form-${name}" name="${name}" value="${esc(value)}" aria-describedby="${hint ? `hint-${name} ` : ''}error-${name}" ${extra}>${hint ? `<small id="hint-${name}">${hint}</small>` : ''}<div class="field-error" id="error-${name}"></div></div>`;
@@ -214,7 +219,7 @@ function openAction(method, jobId = null) {
   if (method === 'withdraw')
     body = `<p>Credit: ${formatEth(s.balance)} ETH</p>`;
   modal.innerHTML = `<form id="action-form" novalidate><h2 id="modal-title">${method === 'createJob' ? 'New agreement' : esc(methodLabel(method))}</h2>${body}<p id="modal-error" class="error" role="alert"></p><div class="actions end"><button type="button" data-action="close-modal">Cancel</button><button type="submit" class="primary">Confirm</button></div></form>`;
-  modal.showModal();
+  showDialog();
   (
     modal.querySelector('input') ?? modal.querySelector('button[type=submit]')
   )?.focus();
@@ -409,5 +414,14 @@ root.addEventListener('change', async (event) => {
 });
 modal.addEventListener('close', () => {
   modalContext = null;
+  const target =
+    document.getElementById(modalReturnFocusId) ||
+    document.getElementById('agreement-title') ||
+    document.getElementById('page-title');
+  modalReturnFocusId = null;
+  if (!modal.open && target && !target.disabled)
+    target.focus({
+      preventScroll: true,
+    });
 });
 await refresh();
