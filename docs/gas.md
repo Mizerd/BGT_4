@@ -35,16 +35,16 @@ iš patvirtinto `eth_getTransactionReceipt`, ne iš limito ar įverčio.
 
 | Funkcija | Pakeičiami duomenys | gasUsed |
 |---|---|---:|
-| `createJob` | Naujas darbas, dalyviai, įmoka, terminai | 227689 |
+| `createJob` | Naujas darbas, dalyviai, įmoka, terminai | 227691 |
 | `acceptJob` | Darbo būsena | 51853 |
 | `submitWork` | Rezultato maiša, peržiūros terminas, būsena | 82292 |
-| `approveWork` | Užbaigimas ir vykdytojo kreditas | 85164 |
-| `cancelJob` | Atšaukimas ir užsakovo kreditas | 102152 |
-| `refundExpiredJob` | Pavėluoto darbo grąža | 87180 |
-| `claimAfterDeadline` | Mokėjimas pasibaigus peržiūrai | 87375 |
+| `approveWork` | Užbaigimas ir vykdytojo kreditas | 85185 |
+| `cancelJob` | Atšaukimas ir užsakovo kreditas | 102173 |
+| `refundExpiredJob` | Pavėluoto darbo grąža | 87201 |
+| `claimAfterDeadline` | Mokėjimas pasibaigus peržiūrai | 87396 |
 | `openDispute` | Ginčo būsena ir terminas | 57322 |
-| `resolveDispute` | Du kreditai pagal arbitro paskirstymą | 109260 |
-| `expireDispute` | Du kreditai pagal neveikimo taisyklę | 107702 |
+| `resolveDispute` | Du kreditai pagal arbitro paskirstymą | 109281 |
+| `expireDispute` | Du kreditai pagal neveikimo taisyklę | 107723 |
 | `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 |
 
 `createJob` brangiausias: sukuria daug naujų saugomų laukų ir išsiunčia išsamų
@@ -53,17 +53,17 @@ ir peržiūros terminą. Ginčo sprendimas priskiria lėšas dviem gavėjams, to
 šiame scenarijuje kainuoja daugiau nei vieno gavėjo atlygio patvirtinimas.
 
 Kainą lemia ir ankstesnės saugyklos reikšmės: pirmas `createJob` sunaudojo
-227689 gas, kiti penki – 210589. Atšaukiant `Funded` būsena keičiama iš nulio,
+227691 gas, kiti penki – 210591. Atšaukiant `Funded` būsena keičiama iš nulio,
 o tvirtinant darbą jau pakeičiama nenulinė `Submitted` būsena. Argumentų baitai,
 saugyklos įrašai, įvykiai ir ETH pervedimas kartu lemia galutinį `gasUsed`.
 Tai šių konkrečių įvesčių rezultatai, ne visiems kvietimams pastovi kaina.
 
 ## 3. Mokestis ir pervedama suma
 
-Pirmojo `createJob` kvitas: `gasUsed = 227689`,
-`effectiveGasPrice = 1770651755 wei`.
+Pirmojo `createJob` kvitas: `gasUsed = 227691`,
+`effectiveGasPrice = 1770658799 wei`.
 
-`227689 × 1770651755 = 403157927444195 wei = 0,000403157927444195 ETH`.
+`227691 × 1770658799 = 403163072603109 wei = 0,000403163072603109 ETH`.
 
 Tai tinklo transakcijos mokestis. Atskirai sutartis gavo `value = 0,01 ETH`.
 Šios transakcijos siuntėjo išlaida yra įmoka ir mokestis kartu.
@@ -89,5 +89,5 @@ transakcijos kvito ir neima tinklo transakcijos mokesčio. Būseną keičiantis
 kvietimas siunčiamas kaip transakcija, patvirtinamas bloke ir turi mokamą kvitą.
 [JSON-RPC metodai ir kvito laukai](https://ethereum.org/developers/docs/apis/json-rpc/).
 
-Kodo commit `4389f1f` (v0.2 sutartis). Matavimas atliktas sutarties lygiu;
+Kodo commit `c6bd464` (v0.2 sutartis, sujungta su v0.1 pertvarkymu). Matavimas atliktas sutarties lygiu;
 sąsajos veiksmų ir MetaMask patikra lieka bendrai DApp integracijai.

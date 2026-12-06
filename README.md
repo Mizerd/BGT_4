@@ -166,12 +166,12 @@ išmokėjimą ir tokios pat įmokos grąžinimą. Tikrinant piniginių likučius
 
 | Funkcija | Pakeičiami duomenys | gasUsed |
 |---|---|---:|
-| `createJob` | Naujas darbas, dalyviai, įmoka ir terminai | 227689 |
+| `createJob` | Naujas darbas, dalyviai, įmoka ir terminai | 227691 |
 | `acceptJob` | Darbo būsena | 51853 |
 | `submitWork` | Rezultato maiša, peržiūros terminas, būsena | 82292 |
 | `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 |
 
-Pirmojo `createJob` mokestis: `227689 × 1770651755 wei = 0,000403157927444195 ETH`;
+Pirmojo `createJob` mokestis: `227691 × 1770658799 wei = 0,000403163072603109 ETH`;
 atskirai pervesta 0,01 ETH įmoka. `eth_call` → `getJob(0)` nepakeitė bloko numerio,
 nonce ir balansų. [Visos funkcijos ir paaiškinimai](docs/gas.md).
 
