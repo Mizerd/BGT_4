@@ -1,4 +1,4 @@
-# Transakcijos ir gas · v0.2
+# Transakcijos ir gas
 
 ## 1. Atkartojimas
 
@@ -16,62 +16,83 @@ Išsaugotas matavimas: [kvitai ir įvestys](../reports/reference/gas.json),
 | Sąlyga | Reikšmė |
 |---|---|
 | Tinklas / chain ID | Hardhat / `31337` |
+| Kodo commit | `137c9f2` (v0.3 sutartis), palyginimui – `V0.2-Blockchain` |
 | Kompiliatorius | Solidity `0.8.28`, optimizer 200, EVM Cancun |
 | Pradinis bloko laikas | `2026-01-01T00:00:00Z`; tolesni laikai nustatyti scenarijuje |
-| Darbai | 6 darbai, kiekvieno įmoka 0,01 ETH |
+| Darbai | 7 darbai, kiekvieno įmoka 0,01 ETH |
 | Terminai | Pateikimas per 86 400 s, peržiūra 3 600 s, ginčas 7 dienos |
 | Mokesčio ribos | `maxFeePerGas` 3 gwei, `maxPriorityFeePerGas` 1 gwei |
 
-Patikrinami mokėjimas, atšaukimas, arbitro sprendimas ir trys neveikimo keliai.
-Po kiekvieno scenarijaus gavėjai atsiima lėšas. Visos 31 scenarijų transakcijos
-patvirtintos; galutinis sutarties likutis, rezervas ir atsiimamos lėšos lygūs 0.
-Sutarties diegimo kvitas saugomas atskirai. JSON nurodo tikslų kodo commit,
-šaltinio ir scenarijaus failų maišas, kompiliavimo nustatymus bei visas įvestis.
+Patikrinami mokėjimas, atšaukimas, arbitro sprendimas, trys neveikimo keliai ir
+vykdytojo grąžinimas. Po kiekvieno scenarijaus gavėjai atsiima lėšas. Visos 35
+transakcijos patvirtintos; galutinis sutarties likutis, rezervas ir atsiimamos
+lėšos lygūs 0. JSON nurodo tikslų kodo commit, šaltinio ir scenarijaus failų
+maišas, kompiliavimo nustatymus bei visas įvestis.
 
 ## 2. Išmatuotos sąnaudos
 
-Lentelėje pateiktas pirmas kiekvienos funkcijos kvietimas. `gasUsed` paimtas
-iš patvirtinto `eth_getTransactionReceipt`, ne iš limito ar įverčio.
+Lentelėje – pirmas kiekvienos funkcijos kvietimas. `gasUsed` paimtas iš
+patvirtinto `eth_getTransactionReceipt`, ne iš limito ar įverčio. v0.2 stulpelis
+gautas tuo pačiu scenarijumi su `V0.2-Blockchain` sutartimi (`npm run compare`).
 
-| Funkcija | Pakeičiami duomenys | gasUsed |
-|---|---|---:|
-| `createJob` | Naujas darbas, dalyviai, įmoka, terminai | 227691 |
-| `acceptJob` | Darbo būsena | 51853 |
-| `submitWork` | Rezultato maiša, peržiūros terminas, būsena | 82292 |
-| `approveWork` | Užbaigimas ir vykdytojo kreditas | 85185 |
-| `cancelJob` | Atšaukimas ir užsakovo kreditas | 102173 |
-| `refundExpiredJob` | Pavėluoto darbo grąža | 87201 |
-| `claimAfterDeadline` | Mokėjimas pasibaigus peržiūrai | 87396 |
-| `openDispute` | Ginčo būsena ir terminas | 57322 |
-| `resolveDispute` | Du kreditai pagal arbitro paskirstymą | 109281 |
-| `expireDispute` | Du kreditai pagal neveikimo taisyklę | 107723 |
-| `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 |
+| Funkcija | Pakeičiami duomenys | v0.2 | v0.3 | Pokytis |
+|---|---|---:|---:|---:|
+| `createJob` | Naujas darbas, dalyviai, įmoka, terminai | 227689 | 161561 | −66128 |
+| `acceptJob` | Darbo būsena | 51853 | 32833 | −19020 |
+| `submitWork` | Rezultato maiša, peržiūros terminas, būsena | 82292 | 56349 | −25943 |
+| `approveWork` | Užbaigimas ir vykdytojo kreditas | 85164 | 83464 | −1700 |
+| `cancelJob` | Atšaukimas ir užsakovo kreditas | 102152 | 83308 | −18844 |
+| `refundClient` | Vykdytojo atsisakymas ir užsakovo kreditas | – | 83294 | nauja |
+| `refundExpiredJob` | Pavėluoto darbo grąža | 87180 | 83487 | −3693 |
+| `claimAfterDeadline` | Mokėjimas pasibaigus peržiūrai | 87375 | 83710 | −3665 |
+| `openDispute` | Ginčo būsena ir terminas | 57322 | 55431 | −1891 |
+| `resolveDispute` | Du kreditai pagal arbitro paskirstymą | 109260 | 105578 | −3682 |
+| `expireDispute` | Du kreditai pagal neveikimo taisyklę | 107702 | 106080 | −1622 |
+| `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 | 49892 | 0 |
 
-`createJob` brangiausias: sukuria daug naujų saugomų laukų ir išsiunčia išsamų
-įvykį. `acceptJob` pakeičia vieną būseną; `submitWork` papildomai įrašo maišą
-ir peržiūros terminą. Ginčo sprendimas priskiria lėšas dviem gavėjams, todėl
-šiame scenarijuje kainuoja daugiau nei vieno gavėjo atlygio patvirtinimas.
+## 3. Kodėl kainos skiriasi
 
-Kainą lemia ir ankstesnės saugyklos reikšmės: pirmas `createJob` sunaudojo
-227691 gas, kiti penki – 210591. Atšaukiant `Funded` būsena keičiama iš nulio,
-o tvirtinant darbą jau pakeičiama nenulinė `Submitted` būsena. Argumentų baitai,
-saugyklos įrašai, įvykiai ir ETH pervedimas kartu lemia galutinį `gasUsed`.
-Tai šių konkrečių įvesčių rezultatai, ne visiems kvietimams pastovi kaina.
+Brangiausia operacija – naujo saugyklos lizdo įrašymas (nulis → ne nulis, apie
+22 100 gas su pirmu skaitymu). Pakeisti jau užpildytą lizdą kainuoja apie 2 900 gas.
 
-## 3. Mokestis ir pervedama suma
+- **`createJob`** brangiausias: sukuria darbą ir išsiunčia išsamų `JobCreated`.
+  v0.2 kiekvienas laukas užėmė atskirą lizdą – 7 nauji lizdai. v0.3 adresai sujungti
+  su terminais ir suma: 4 nauji lizdai. Skirtumas ≈ 3 × 22 100 = 66 300 gas,
+  išmatuota −66 128. Kiti `createJob` kvietimai: v0.2 – 210589, v0.3 – 144461,
+  nes `jobCount` ir `totalLocked` jau nenuliniai.
+- **`acceptJob`** v0.2 rašė būseną į tuščią lizdą (`Funded` = 0). v0.3 būsena yra
+  tame pačiame lizde kaip vykdytojo adresas, todėl keičiamas jau užpildytas lizdas,
+  o adresas ir būsena perskaitomi vienu skaitymu.
+- **`submitWork`** v0.2 kūrė du naujus lizdus (maiša ir peržiūros terminas),
+  v0.3 – vieną: terminas įrašomas kartu su būsena.
+- **`cancelJob`** v0.2 buvo brangesnis už `approveWork`, nes `Funded` būseną keitė
+  iš nulio. v0.3 abu kainuoja panašiai.
+- **Užbaigimo funkcijos** sutaupo mažiau: jų pagrindinė kaina – `balances`,
+  `totalLocked` ir `totalWithdrawable` atnaujinimas, o pakavimas sumažina tik
+  skaitymų skaičių. Ginčo sprendimas priskiria lėšas dviem gavėjams, todėl
+  kainuoja daugiau nei vieno gavėjo atlygio patvirtinimas.
+- **`withdraw`** darbo duomenų neliečia, todėl nepasikeitė. Jo kainą lemia
+  kredito ir bendros sumos atnaujinimas, ETH pervedimas ir `Withdrawal` įvykis.
 
-Pirmojo `createJob` kvitas: `gasUsed = 227691`,
-`effectiveGasPrice = 1770658799 wei`.
+Kompromisas: supakuoti laukai skaitomi su papildomu bitų maskavimu, o `getJob`
+sukuria atminties kopiją senuoju formatu. Tai pigu ir neįtakoja ABI. Įmoka
+apribota `2^96 − 1` wei (≈ 79 mlrd. ETH) – daugiau nei visas ETH kiekis.
 
-`227691 × 1770658799 = 403163072603109 wei = 0,000403163072603109 ETH`.
+## 4. Mokestis ir pervedama suma
+
+Pirmojo v0.3 `createJob` kvitas: `gasUsed = 161561`,
+`effectiveGasPrice = 1771079167 wei`.
+
+`161561 × 1771079167 = 286137321299687 wei = 0,000286137321299687 ETH`.
 
 Tai tinklo transakcijos mokestis. Atskirai sutartis gavo `value = 0,01 ETH`.
 Šios transakcijos siuntėjo išlaida yra įmoka ir mokestis kartu.
 `effectiveGasPrice` skaitomas iš tikro kvito; 3 gwei riba nenaudojama kaip
-faktiškai sumokėta kaina. Net nekintant `gasUsed`, kitas tinklas ir blokas gali
-turėti kitą mokestį. [Ethereum mokesčių paaiškinimas](https://ethereum.org/developers/docs/gas/).
+faktiškai sumokėta kaina. v0.2 tas pats veiksmas kainavo
+`227689 × 1770651755 = 403157927444195 wei`. Net nekintant `gasUsed`, kitas tinklas
+ir blokas gali turėti kitą mokestį. [Ethereum mokesčių paaiškinimas](https://ethereum.org/developers/docs/gas/).
 
-## 4. Skaitymas per eth_call
+## 5. Skaitymas per eth_call
 
 Scenarijus atskirai išsiunčia tikrą `eth_call` su ABI užkoduotu `getJob(0)`.
 Pilna užklausa, grąžinti baitai ir iškoduotas darbas saugomi JSON lauke `ethCall`.
@@ -79,15 +100,15 @@ Gauta būsena `Completed` (3) ir pradinė 0,01 ETH įmoka.
 
 | Patikra | Prieš | Po |
 |---|---:|---:|
-| Bloko numeris | 32 | 32 |
-| Užsakovo nonce | 16 | 16 |
+| Bloko numeris | 36 | 36 |
+| Užsakovo nonce | 18 | 18 |
 | Sutarties likutis, wei | 0 | 0 |
 
 Sutampa ir piniginės balansas, darbo duomenys bei visa apskaita. Mazgas vykdo
-skaičiavimą, tačiau `eth_call` neįtraukia transakcijos į grandinę, nesukuria
-transakcijos kvito ir neima tinklo transakcijos mokesčio. Būseną keičiantis
-kvietimas siunčiamas kaip transakcija, patvirtinamas bloke ir turi mokamą kvitą.
-[JSON-RPC metodai ir kvito laukai](https://ethereum.org/developers/docs/apis/json-rpc/).
+skaičiavimą savo vietinėje būsenos kopijoje, tačiau `eth_call` neįtraukia
+transakcijos į grandinę, nesukuria kvito ir neima tinklo transakcijos mokesčio.
+Būseną keičiantis kvietimas siunčiamas kaip pasirašyta transakcija, patvirtinamas
+bloke ir turi mokamą kvitą. [JSON-RPC metodai ir kvito laukai](https://ethereum.org/developers/docs/apis/json-rpc/).
 
-Kodo commit `c6bd464` (v0.2 sutartis, sujungta su v0.1 pertvarkymu). Matavimas atliktas sutarties lygiu;
-sąsajos veiksmų ir MetaMask patikra lieka bendrai DApp integracijai.
+Matavimas atliktas sutarties lygiu. Sąsajos veiksmų ir MetaMask patikra lieka
+bendrai DApp integracijai.

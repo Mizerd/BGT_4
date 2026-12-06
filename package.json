@@ -1,6 +1,6 @@
 {
   "name": "bgt4-trust-escrow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Paslaugų apmokėjimo sutartis BGT ketvirtai užduočiai",
   "engines": {
@@ -17,7 +17,8 @@
     "check:local": "hardhat run scripts/check-deployment.js --network localhost",
     "check:sepolia": "hardhat run scripts/check-deployment.js --network sepolia",
     "export:abi": "hardhat run scripts/export-abi.js",
-    "gas": "hardhat run scripts/gas.js"
+    "gas": "hardhat run scripts/gas.js",
+    "compare": "node scripts/compare-versions.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.1.2",

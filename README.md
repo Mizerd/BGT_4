@@ -1,8 +1,8 @@
-# BGT 4 užduotis – TrustEscrow · v0.2
+# BGT 4 užduotis – TrustEscrow · v0.3
 
 Paslaugų apmokėjimas per Solidity sutartį. Užsakovas įneša ETH, vykdytojas pateikia
 darbo rezultatą, o mokėjimas atlaisvinamas po patvirtinimo arba ginčo sprendimo.
-Ši versija apima pirmo studento projekto dalį.
+Tai porinio projekto pirmo studento dalis; interneto sąsaja kuriama atskirai.
 
 ## 1. Problema ir modelis
 
@@ -13,7 +13,7 @@ kam priklauso lėšos.
 | Dalyvis | Teisės |
 |---|---|
 | Užsakovas | Sukuria ir finansuoja darbą, gali atšaukti nepriimtą darbą, patvirtinti rezultatą, pradėti ginčą ir atsiimti grąžinamą įmoką. |
-| Vykdytojas | Priima darbą, pateikia rezultato maišą, gali pradėti ginčą ir atsiimti atlygį. |
+| Vykdytojas | Priima darbą, pateikia rezultato maišą, gali grąžinti įmoką užsakovui, pradėti ginčą ir atsiimti atlygį. |
 | Arbitras | Per 7 dienas paskirsto ginčo sumą tarp abiejų šalių. |
 
 Kiekvieno darbo apskaita atskira, o trijų jo dalyvių adresai turi skirtis.
@@ -23,8 +23,8 @@ Lėšos skaičiuojamos sveikaisiais `wei` ir atsiimamos atskira transakcija.
 |---|---|
 | Viena prekė ir vienas užsakymas | Neribotas nepriklausomų darbų skaičius, atskira kiekvieno apskaita |
 | Kurjeris tik pažymi pristatymą | Arbitras gali padalyti sumą bet kokia wei proporcija |
-| Atšaukimas tik prieš patvirtinimą | Atšaukimas, grąža po termino ir mokėjimas nesulaukus peržiūros |
-| Terminų nėra | Darbo, peržiūros ir ginčo terminai pagal bloko laiką |
+| Atšaukimas tik prieš patvirtinimą | Atšaukimas, vykdytojo grąžinimas, grąža po termino, mokėjimas nesulaukus peržiūros |
+| Terminų nėra | Darbo, peržiūros ir ginčo terminai pagal bloko laiką, neveikiančio arbitro taisyklė |
 
 ## 2. Sekų diagrama
 
@@ -37,6 +37,10 @@ sequenceDiagram
     U->>S: createJob + ETH
     alt Darbas atšaukiamas prieš priėmimą
         U->>S: cancelJob
+        U->>S: withdraw
+        S-->>U: Grąžinamos lėšos
+    else Vykdytojas atsisako bet kuriuo nebaigtu etapu
+        V->>S: refundClient
         U->>S: withdraw
         S-->>U: Grąžinamos lėšos
     else Darbas priimamas
@@ -59,7 +63,8 @@ sequenceDiagram
 ```
 
 Darbo priėmimo ir pateikimo terminas tikrinamas pagal bloko laiką. Paskutinė
-termino sekundė įskaičiuojama. Jei arbitras neatsako per 7 dienas, bet kuri
+termino sekundė įskaičiuojama. Vykdytojas bet kuriuo nebaigtu etapu gali grąžinti
+visą įmoką užsakovui (`refundClient`). Jei arbitras neatsako per 7 dienas, bet kuri
 darbo šalis gali padalyti ginčo sumą pusiau.
 
 ## 3. Būsenos
@@ -68,12 +73,14 @@ darbo šalis gali padalyti ginčo sumą pusiau.
 stateDiagram-v2
     [*] --> Funded: createJob
     Funded --> InProgress: acceptJob
-    Funded --> Cancelled: cancelJob
+    Funded --> Cancelled: cancelJob / refundClient
     InProgress --> Submitted: submitWork
-    InProgress --> Cancelled: refundExpiredJob
+    InProgress --> Cancelled: refundExpiredJob / refundClient
     Submitted --> Completed: approveWork / claimAfterDeadline
     Submitted --> Disputed: openDispute
+    Submitted --> Cancelled: refundClient
     Disputed --> Resolved: resolveDispute / expireDispute
+    Disputed --> Cancelled: refundClient
     Completed --> [*]
     Cancelled --> [*]
     Resolved --> [*]
@@ -84,27 +91,28 @@ stateDiagram-v2
 
 ## 4. Paleidimas
 
-Reikia Node.js 24 ir npm. Sepolia diegimui `.env` faile nurodomi
-`SEPOLIA_RPC_URL` ir `SEPOLIA_PRIVATE_KEY` (žr. [Sepolia patikra](docs/testnet.md)).
+Reikia Node.js 24 ir npm; versijų palyginimui – Git ir `tar`. Projekto aplanke:
 
 ```sh
 npm ci
-npm run compile
 npm test
+npm run demo
+npm run gas
+npm run compare
 ```
 
-Vietinis mazgas pirmame terminale:
+Testai ir šie scenarijai naudoja atskirus laikinus Hardhat tinklus. Sąsajai skirtas
+vietinis mazgas paleidžiamas pirmame terminale:
 
 ```sh
 npm run node
 ```
 
-Diegimas ir demonstracija kitame terminale:
+Kitame terminale:
 
 ```sh
 npm run deploy:local
 npm run check:local
-npm run demo:local
 ```
 
 | Parametras | Reikšmė |
@@ -113,31 +121,36 @@ npm run demo:local
 | Paskyros | Mazgo paskyros 0–3 atitinka užsakovą, vykdytoją, arbitrą ir pašalinį dalyvį. |
 | Sutarties adresas ir ABI | Įrašomi į `deployments/31337.json` sąsajai. |
 | Atskiras ABI | `integration/TrustEscrow.abi.json`, atnaujinamas su `npm run export:abi`. |
-| Įrankiai | Node.js 24, Hardhat 2.30.0, ethers 6.17.0, Solidity 0.8.28. |
+| Patikrinti įrankiai | Node.js 24, Hardhat 2.30.0, ethers 6.17.0, Solidity 0.8.28. |
 
-Demonstracija įdiegia naują sutartį ir atnaujina vietinį diegimo failą.
-`npm run demo` tą patį scenarijų vykdo atskirame laikiname tinkle.
 `check:local` patikrina, kad diegimo faile nurodytu adresu yra tas pats sukompiliuotas
-kodas, ABI ir diegimo kvitas. [Sąsajos prijungimas](docs/integration.md).
+kodas, ABI, šaltinio maiša ir diegimo kvitas. `npm run demo:local` demonstruoja eigą
+veikiančiame mazge: diegia naują sutartį ir perrašo vietinį diegimo failą.
+Pradėti iš naujo: sustabdyti mazgą, paleisti jį ir pakartoti diegimą.
+[Sąsajos prijungimas](docs/integration.md) · [Sepolia instrukcija](docs/testnet.md).
 
 ## 5. Veiksmai ir patikra
 
-| Veiksmas | Sutarties funkcija | Leidžiama būsena |
+| Veiksmas | Sutarties funkcija | Kas / leidžiama būsena |
 |---|---|---|
-| Sukurti ir finansuoti | `createJob(...)` + ETH | Naujas darbas |
-| Priimti / pateikti rezultatą | `acceptJob` / `submitWork` | `Funded` / `InProgress` |
-| Patvirtinti rezultatą | `approveWork` | `Submitted` |
-| Atšaukti | `cancelJob` | `Funded` |
-| Susigrąžinti vėluojančio darbo įmoką | `refundExpiredJob` | `InProgress`, terminas pasibaigęs |
-| Gauti mokėjimą nesulaukus atsakymo | `claimAfterDeadline` | `Submitted`, peržiūros terminas pasibaigęs |
-| Pradėti / išspręsti ginčą | `openDispute` / `resolveDispute` | `Submitted` / `Disputed`, iki termino |
-| Užbaigti neatsakytą ginčą | `expireDispute` | `Disputed`, pasibaigęs 7 dienų terminas |
+| Sukurti ir finansuoti | `createJob(...)` + ETH | Užsakovas; naujas darbas |
+| Priimti / pateikti rezultatą | `acceptJob` / `submitWork` | Vykdytojas; `Funded` / `InProgress`, iki termino |
+| Patvirtinti rezultatą | `approveWork` | Užsakovas; `Submitted` |
+| Atšaukti | `cancelJob` | Užsakovas; `Funded` |
+| Grąžinti įmoką užsakovui | `refundClient` | Vykdytojas; bet kuri nebaigta būsena |
+| Susigrąžinti vėluojančio darbo įmoką | `refundExpiredJob` | Užsakovas; `InProgress`, terminas pasibaigęs |
+| Gauti mokėjimą nesulaukus atsakymo | `claimAfterDeadline` | Vykdytojas; `Submitted`, peržiūra pasibaigusi |
+| Pradėti / išspręsti ginčą | `openDispute` / `resolveDispute` | Darbo šalis / arbitras; `Submitted` / `Disputed`, iki termino |
+| Užbaigti neatsakytą ginčą | `expireDispute` | Darbo šalis; `Disputed`, pasibaigęs 7 dienų terminas |
 | Atsiimti priskirtas lėšas | `withdraw` | Teigiamas asmeninis `balances` likutis |
 | Skaityti darbus / apskaitą | `getJob`, `getJobs`, `jobCount`, `balances`, `totalLocked`, `totalWithdrawable` | Skaitymas be transakcijos |
 
-Peržiūra trunka nuo sekundės iki 30 dienų, pateikimo terminas gali būti iki 365
-dienų nuo sukūrimo, o pavadinimą sudaro 1–120 UTF-8 baitų.
-`getJobs(offset, limit)` grąžina iki 50 darbų vienu skaitymu.
+Peržiūros laikotarpis – nuo 1 sekundės iki 30 dienų, darbo terminas – ne daugiau
+kaip 365 dienos nuo sukūrimo, įmoka – 1 – `2^96 − 1` wei. Pavadinimas: 1–120 UTF-8 baitų.
+Svarbūs pokyčiai registruojami įvykiais: `JobCreated`, `JobAccepted`, `WorkSubmitted`,
+`JobCompleted`, `JobCancelled`, `ClientRefunded`, `DisputeOpened`, `DisputeResolved`,
+`DisputeExpired`, `Withdrawal`. `getJobs(offset, limit)` grąžina iki 50 darbų.
+Tikslūs argumentai, įvykiai ir klaidos – [sąsajos apraše](docs/integration.md).
 
 | Testų grupė | Kas tikrinama | Praėjo |
 |---|---|---:|
@@ -152,41 +165,74 @@ dienų nuo sukūrimo, o pavadinimą sudaro 1–120 UTF-8 baitų.
 | Teisių atskyrimas | Kiekviena rolė prieš kiekvieną veiksmą, teisės kitame darbe | 10/10 |
 | Kelių darbų apskaita | Persipynę mokėjimai, suminiai kreditai, tiesioginis ETH | 6/6 |
 | Darbų puslapiai | Ribos, dideli offset, pilni ir trumpi puslapiai | 7/7 |
+| Vykdytojo grąžinimas | Visos nebaigtos būsenos, teisės, galutinės būsenos, kiti darbai | 10/10 |
+| Saugomų laukų ribos | 96 bitų suma, ilgiausi terminai, tikslūs laukai | 3/3 |
+| Gavėjo elgsena ir priverstinis ETH | Atmestas ETH, pakartotinis `withdraw`, atgaliniai kvietimai | 9/9 |
+| Diegimo duomenų patikra | Grandinė, adresas, kodas, ABI, kvitas, šaltinio maiša | 10/10 |
 
-Iš viso praėjo 89 testai (v0.1 – 25). Kiekvienas atmetimo testas palygina darbo
-laukus, apskaitą, dalyvių kreditus ir sutarties likutį prieš ir po nesėkmingos
-transakcijos. Vietinė demonstracija patikrina pašalinio dalyvio atmetimą, 0,01 ETH
-išmokėjimą ir tokios pat įmokos grąžinimą. Tikrinant piniginių likučius
-įskaičiuojamas transakcijos mokestis. Galutinis sutarties likutis – 0 wei.
+Iš viso 121/121. Kiekvienas atmetimo testas palygina darbo laukus, apskaitą,
+dalyvių kreditus ir sutarties likutį prieš ir po nesėkmingos transakcijos.
+Vietinė demonstracija patikrino mokėjimą, atšaukimą, vykdytojo grąžinimą ir
+pašalinio dalyvio atmetimą; po atsiėmimų sutarties likutis – 0 wei.
 
 ## 6. Gas ir skaitymas
 
-`npm run gas` atskirame Hardhat tinkle (chain ID `31337`) įvykdo 6 scenarijus ir
-31 patvirtintą transakciją. `gasUsed` imamas iš tikrų kvitų, ne iš limito.
+`npm run gas` atskirame Hardhat tinkle (chain ID `31337`, kodas `137c9f2`) įvykdo
+7 scenarijus ir 35 patvirtintas transakcijas. `gasUsed` imamas iš tikrų kvitų.
 
-| Funkcija | Pakeičiami duomenys | gasUsed |
+| Funkcija | Pakeičiami duomenys | v0.2 | v0.3 |
+|---|---|---:|---:|
+| `createJob` | Naujas darbas, dalyviai, įmoka ir terminai | 227689 | 161561 |
+| `acceptJob` | Darbo būsena | 51853 | 32833 |
+| `submitWork` | Rezultato maiša, peržiūros terminas, būsena | 82292 | 56349 |
+| `resolveDispute` | Du kreditai pagal arbitro sprendimą | 109260 | 105578 |
+| `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 | 49892 |
+
+Darbo sukūrimas brangiausias, nes įrašo daugiausia naujų saugyklos lizdų;
+v0.3 juos supakavo iš 7 į 4. `withdraw` darbo duomenų neliečia, todėl nepasikeitė.
+Pirmojo v0.3 `createJob` mokestis (`gasUsed × effectiveGasPrice`):
+`161561 × 1771079167 = 286137321299687 wei`, arba **0,000286137321299687 ETH**.
+Atskirai į sutartį pervesta **0,01 ETH** įmoka.
+
+`eth_call` → `getJob(0)` nesukūrė transakcijos ir nepaėmė tinklo mokesčio, nors
+mazgas vykdė skaičiavimą: prieš ir po kvietimo sutapo bloko numeris, nonce, balansai
+ir darbo duomenys. [Visos funkcijos ir paaiškinimai](docs/gas.md).
+
+## 7. Versijos ir v0.3 peržiūra
+
+| Šaka | Turinys | Testai |
 |---|---|---:|
-| `createJob` | Naujas darbas, dalyviai, įmoka ir terminai | 227691 |
-| `acceptJob` | Darbo būsena | 51853 |
-| `submitWork` | Rezultato maiša, peržiūros terminas, būsena | 82292 |
-| `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 |
+| `V0.1-Blockchain` | Modelis, diagramos, sutartis, vietinis diegimas ir demonstracija | 25/25 |
+| `V0.2-Blockchain` | Arbitro neveikimo taisyklė, puslapiai, testai, diegimo patikra, ABI, gas | 89/89 |
+| `V0.3-Blockchain` | Peržiūros pakeitimai, palyginimas su v0.2 ir dokumentacija | 121/121 |
 
-Pirmojo `createJob` mokestis: `227691 × 1770658799 wei = 0,000403163072603109 ETH`;
-atskirai pervesta 0,01 ETH įmoka. `eth_call` → `getJob(0)` nepakeitė bloko numerio,
-nonce ir balansų. [Visos funkcijos ir paaiškinimai](docs/gas.md).
+v0.3 peržiūrėjo užfiksuotą v0.2 (DI įrankis ir sprendimai – [peržiūros apraše](docs/review.md)).
+Priimta: vykdytojo `refundClient`, supakuota darbo saugykla, gavėjų elgsenos testai ir
+`sourceHash` patikra. Atmesti keturi pasiūlymai su pagrindimu.
 
-## 7. Ribos ir indėlis
+| Tas pats 121 testų rinkinys | v0.2 | v0.3 |
+|---|---:|---:|
+| Praėjo | 109 | 121 |
+| Iš jų v0.2 laikų testai | 89/89 | 89/89 |
+
+v0.2 nepraeina 10 grąžinimo testų (funkcijos nėra), naujos 96 bitų ribos ir
+`sourceHash` patikros. Taisyklės ir apskaita nepasikeitė, pablogėjimų nenustatyta.
+[Palyginimo atkūrimas](docs/validation.md) · [Rezultatai](reports/reference/comparison.json).
+
+## 8. Ribos ir indėlis
 
 `workHash` susieja pateikimą su už grandinės saugomu rezultatu. Darbo kokybę
 vertina dalyviai. Pasibaigus terminui veiksmą turi iškviesti dalyvis.
 Arbitrui neatsakius per 7 dienas, bet kuri darbo šalis gali padalyti įmoką pusiau;
-nelyginis paskutinis wei tenka užsakovui. [Terminai ir ribos](docs/rules.md).
+nelyginis paskutinis wei tenka užsakovui. [Terminai ir ribos](docs/rules.md) ·
+[Sutarties patikra](docs/security.md). Testai patikrina aprašytus scenarijus, bet
+neįrodo visų galimų klaidų nebuvimo.
 
 | Dalis | Atsakomybė / būsena |
 |---|---|
-| Rokas Smetonis, 1 studentas | Sutartis, testai, diegimo įrankiai, ABI, gas analizė ir techniniai aprašai. |
-| 2 studentas | DApp, MetaMask, sąsajos patikra ir ekranvaizdžiai vėlesniame etape. |
-| Viešasis testnet | Įrankiai paruošti; diegimas ir DApp scenarijus – [Sepolia patikra](docs/testnet.md). |
+| Rokas Smetonis, 1 studentas | Sutartis, testai, diegimo įrankiai, ABI, gas analizė, peržiūra ir techniniai aprašai. |
+| 2 studentas | DApp, MetaMask, sąsajos patikra ir ekranvaizdžiai. |
+| Sepolia | Įrankiai paruošti; viešas diegimas ir DApp scenarijus – [Sepolia patikra](docs/testnet.md). |
 
 Šaltiniai: VU BGT 4 užduoties formuluotė (2026),
 [Solidity](https://docs.soliditylang.org/en/v0.8.28/),

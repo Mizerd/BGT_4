@@ -60,6 +60,7 @@ sekundės, ne milisekundės; teisių laiko riba remiasi naujausio bloko laiku.
 | Pateikti | `submitWork(id, workHash)` | Vykdytojas; `InProgress`, iki termino imtinai. |
 | Patvirtinti | `approveWork(id)` | Užsakovas; `Submitted`. |
 | Atšaukti | `cancelJob(id)` | Užsakovas; `Funded`. |
+| Grąžinti įmoką užsakovui | `refundClient(id)` | Vykdytojas; `Funded`, `InProgress`, `Submitted` arba `Disputed`, be termino ribos. |
 | Grąžinti įmoką | `refundExpiredJob(id)` | Užsakovas; `InProgress`, po darbo termino. |
 | Gauti atlygį po peržiūros | `claimAfterDeadline(id)` | Vykdytojas; `Submitted`, po peržiūros termino. |
 | Pradėti ginčą | `openDispute(id)` | Bet kuri darbo šalis; `Submitted`, iki peržiūros termino imtinai. |
@@ -67,7 +68,7 @@ sekundės, ne milisekundės; teisių laiko riba remiasi naujausio bloko laiku.
 | Užbaigti neatsakytą ginčą | `expireDispute(id)` | Užsakovas arba vykdytojas; `Disputed`, po ginčo termino. |
 | Atsiimti lėšas | `withdraw()` | Paskyra su teigiamu `balances`; atsiima visą savo sukauptą sumą. |
 
-`title`: 1–120 UTF-8 baitų. `deliveryDeadline`: ateityje, iki 365 dienų.
+`value`: 1 – `2^96 − 1` wei. `title`: 1–120 UTF-8 baitų. `deliveryDeadline`: ateityje, iki 365 dienų.
 `reviewPeriod`: 1–2 592 000 sekundžių. `workHash`: nenuliniai 32 baitai;
 pats failas grandinėje nesaugomas. `freelancerAmount` yra wei suma nuo 0 iki
 `amount`; likutis skiriamas užsakovui. Laiko išsekimo atveju suma dalijama
@@ -88,6 +89,7 @@ rezultato nepriskirti jau kitai paskyrai.
 | `WorkSubmitted` | `jobId`, `freelancer`, `workHash`, `reviewDeadline` |
 | `JobCompleted` | `jobId`, `freelancer`, `amount` |
 | `JobCancelled` | `jobId`, `client`, `amount` |
+| `ClientRefunded` | `jobId`, `freelancer`, `amount` |
 | `DisputeOpened` | `jobId`, `openedBy`, `disputeDeadline` |
 | `DisputeResolved` | `jobId`, `freelancerAmount`, `clientAmount` |
 | `DisputeExpired` | `jobId`, `caller`, `freelancerAmount`, `clientAmount` |
@@ -99,7 +101,7 @@ yra atskiras įvykis; jam `DisputeResolved` papildomai nesiunčiamas.
 | Klaida | Pranešimo paskirtis |
 |---|---|
 | `JobNotFound`, `InvalidPageSize` | Darbas nerastas arba netinkamas puslapio dydis. |
-| `InvalidParticipants`, `InvalidTitle`, `InvalidAmount` | Patikrinti dalyvius, pavadinimą arba įmoką. |
+| `InvalidParticipants`, `InvalidTitle`, `InvalidAmount` | Patikrinti dalyvius, pavadinimą arba įmoką (0 arba daugiau nei `2^96 − 1` wei). |
 | `InvalidDeadline`, `InvalidReviewPeriod` | Patikrinti termino ir peržiūros sekundes. |
 | `Unauthorized`, `InvalidState` | Paskyra neturi teisių arba darbas jau kitoje būsenoje. |
 | `DeadlinePassed`, `DeadlineNotReached` | Veiksmo terminas baigėsi arba dar nepasibaigė. |

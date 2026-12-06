@@ -1,0 +1,13 @@
+Compiled 3 Solidity files successfully (evm target: cancun).
+Verified TrustEscrow 0x5FbDB2315678afecb367f032d93F642f64180aa3 on chain 31337.
+Source commit: test-fixture
+Verified TrustEscrow 0x5FbDB2315678afecb367f032d93F642f64180aa3 on chain 31337.
+Source commit: test-fixture
+
+Warning: "selfdestruct" has been deprecated. Note that, starting from the Cancun hard fork, the underlying opcode no longer deletes the code and data associated with an account and only transfers its Ether to the beneficiary, unless executed in the same transaction in which the contract was created (see EIP-6780). Any use in newly deployed contracts is strongly discouraged even if the new behavior is taken into account. Future changes to the EVM might further reduce the functionality of the opcode.
+ --> contracts/test/ForceEther.sol:6:9:
+  |
+6 |         selfdestruct(target);
+  |         ^^^^^^^^^^^^
+
+

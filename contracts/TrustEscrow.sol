@@ -18,6 +18,21 @@ contract TrustEscrow {
         State state;
     }
 
+    // Packed into four fixed slots plus the title; getJob still returns Job.
+    struct StoredJob {
+        address client;
+        uint64 deliveryDeadline;
+        uint32 reviewPeriod;
+        address freelancer;
+        uint64 reviewDeadline;
+        State state;
+        address arbitrator;
+        uint96 amount;
+        uint64 disputeDeadline;
+        bytes32 workHash;
+        string title;
+    }
+
     error JobNotFound();
     error InvalidParticipants();
     error InvalidTitle();
@@ -49,6 +64,7 @@ contract TrustEscrow {
     event WorkSubmitted(uint256 indexed jobId, address indexed freelancer, bytes32 workHash, uint256 reviewDeadline);
     event JobCompleted(uint256 indexed jobId, address indexed freelancer, uint256 amount);
     event JobCancelled(uint256 indexed jobId, address indexed client, uint256 amount);
+    event ClientRefunded(uint256 indexed jobId, address indexed freelancer, uint256 amount);
     event DisputeOpened(uint256 indexed jobId, address indexed openedBy, uint256 disputeDeadline);
     event DisputeResolved(uint256 indexed jobId, uint256 freelancerAmount, uint256 clientAmount);
     event DisputeExpired(uint256 indexed jobId, address indexed caller, uint256 freelancerAmount, uint256 clientAmount);
@@ -60,7 +76,7 @@ contract TrustEscrow {
     uint256 public constant ARBITRATION_PERIOD = 7 days;
     uint256 public constant MAX_PAGE_SIZE = 50;
 
-    mapping(uint256 => Job) private darbai;
+    mapping(uint256 => StoredJob) private darbai;
     mapping(address => uint256) public balances;
     uint256 public jobCount;
     uint256 public totalLocked;
@@ -79,7 +95,7 @@ contract TrustEscrow {
             freelancer == msg.sender || arbitrator == msg.sender || freelancer == arbitrator
         ) revert InvalidParticipants();
         if (bytes(title).length == 0 || bytes(title).length > MAX_TITLE_BYTES) revert InvalidTitle();
-        if (msg.value == 0) revert InvalidAmount();
+        if (msg.value == 0 || msg.value > type(uint96).max) revert InvalidAmount();
         if (
             deliveryDeadline <= block.timestamp ||
             deliveryDeadline - block.timestamp > MAX_DELIVERY_DELAY
@@ -88,13 +104,13 @@ contract TrustEscrow {
 
         jobId = jobCount;
         jobCount++;
-        Job storage darbas = darbai[jobId];
+        StoredJob storage darbas = darbai[jobId];
         darbas.client = msg.sender;
         darbas.freelancer = freelancer;
         darbas.arbitrator = arbitrator;
-        darbas.amount = msg.value;
-        darbas.deliveryDeadline = deliveryDeadline;
-        darbas.reviewPeriod = reviewPeriod;
+        darbas.amount = uint96(msg.value);
+        darbas.deliveryDeadline = uint64(deliveryDeadline);
+        darbas.reviewPeriod = uint32(reviewPeriod);
         darbas.title = title;
         totalLocked += msg.value;
 
@@ -102,7 +118,7 @@ contract TrustEscrow {
     }
 
     function acceptJob(uint256 jobId) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.freelancer) revert Unauthorized();
         tikrintiBusena(darbas, State.Funded);
         if (block.timestamp > darbas.deliveryDeadline) revert DeadlinePassed();
@@ -112,20 +128,20 @@ contract TrustEscrow {
     }
 
     function submitWork(uint256 jobId, bytes32 workHash) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.freelancer) revert Unauthorized();
         tikrintiBusena(darbas, State.InProgress);
         if (block.timestamp > darbas.deliveryDeadline) revert DeadlinePassed();
         if (workHash == bytes32(0)) revert InvalidWorkHash();
 
         darbas.workHash = workHash;
-        darbas.reviewDeadline = block.timestamp + darbas.reviewPeriod;
+        darbas.reviewDeadline = uint64(block.timestamp + darbas.reviewPeriod);
         darbas.state = State.Submitted;
         emit WorkSubmitted(jobId, msg.sender, workHash, darbas.reviewDeadline);
     }
 
     function approveWork(uint256 jobId) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.client) revert Unauthorized();
         tikrintiBusena(darbas, State.Submitted);
 
@@ -134,7 +150,7 @@ contract TrustEscrow {
     }
 
     function cancelJob(uint256 jobId) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.client) revert Unauthorized();
         tikrintiBusena(darbas, State.Funded);
 
@@ -143,7 +159,7 @@ contract TrustEscrow {
     }
 
     function refundExpiredJob(uint256 jobId) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.client) revert Unauthorized();
         tikrintiBusena(darbas, State.InProgress);
         if (block.timestamp <= darbas.deliveryDeadline) revert DeadlineNotReached();
@@ -152,8 +168,21 @@ contract TrustEscrow {
         emit JobCancelled(jobId, darbas.client, darbas.amount);
     }
 
+    function refundClient(uint256 jobId) external {
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.freelancer) revert Unauthorized();
+        State busena = darbas.state;
+        if (
+            busena != State.Funded && busena != State.InProgress &&
+            busena != State.Submitted && busena != State.Disputed
+        ) revert InvalidState();
+
+        priskirtiLesasDalyviams(darbas, State.Cancelled, 0);
+        emit ClientRefunded(jobId, msg.sender, darbas.amount);
+    }
+
     function claimAfterDeadline(uint256 jobId) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.freelancer) revert Unauthorized();
         tikrintiBusena(darbas, State.Submitted);
         if (block.timestamp <= darbas.reviewDeadline) revert DeadlineNotReached();
@@ -163,18 +192,18 @@ contract TrustEscrow {
     }
 
     function openDispute(uint256 jobId) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.client && msg.sender != darbas.freelancer) revert Unauthorized();
         tikrintiBusena(darbas, State.Submitted);
         if (block.timestamp > darbas.reviewDeadline) revert DeadlinePassed();
 
         darbas.state = State.Disputed;
-        darbas.disputeDeadline = block.timestamp + ARBITRATION_PERIOD;
+        darbas.disputeDeadline = uint64(block.timestamp + ARBITRATION_PERIOD);
         emit DisputeOpened(jobId, msg.sender, darbas.disputeDeadline);
     }
 
     function resolveDispute(uint256 jobId, uint256 freelancerAmount) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.arbitrator) revert Unauthorized();
         tikrintiBusena(darbas, State.Disputed);
         if (block.timestamp > darbas.disputeDeadline) revert DeadlinePassed();
@@ -185,7 +214,7 @@ contract TrustEscrow {
     }
 
     function expireDispute(uint256 jobId) external {
-        Job storage darbas = gautiDarboIrasa(jobId);
+        StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.client && msg.sender != darbas.freelancer) revert Unauthorized();
         tikrintiBusena(darbas, State.Disputed);
         if (block.timestamp <= darbas.disputeDeadline) revert DeadlineNotReached();
@@ -211,7 +240,7 @@ contract TrustEscrow {
     }
 
     function getJob(uint256 jobId) external view returns (Job memory) {
-        return gautiDarboIrasa(jobId);
+        return paruostiDarboKopija(gautiDarboIrasa(jobId));
     }
 
     function getJobs(uint256 offset, uint256 limit) external view returns (Job[] memory page) {
@@ -222,20 +251,36 @@ contract TrustEscrow {
         if (kiekis > limit) kiekis = limit;
         page = new Job[](kiekis);
         for (uint256 i = 0; i < kiekis; i++) {
-            page[i] = darbai[offset + i];
+            page[i] = paruostiDarboKopija(darbai[offset + i]);
         }
     }
 
-    function gautiDarboIrasa(uint256 jobId) private view returns (Job storage darbas) {
+    function gautiDarboIrasa(uint256 jobId) private view returns (StoredJob storage darbas) {
         if (jobId >= jobCount) revert JobNotFound();
         return darbai[jobId];
     }
 
-    function tikrintiBusena(Job storage darbas, State laukiamaBusena) private view {
+    function paruostiDarboKopija(StoredJob storage darbas) private view returns (Job memory) {
+        return Job({
+            client: darbas.client,
+            freelancer: darbas.freelancer,
+            arbitrator: darbas.arbitrator,
+            amount: darbas.amount,
+            deliveryDeadline: darbas.deliveryDeadline,
+            reviewPeriod: darbas.reviewPeriod,
+            reviewDeadline: darbas.reviewDeadline,
+            disputeDeadline: darbas.disputeDeadline,
+            title: darbas.title,
+            workHash: darbas.workHash,
+            state: darbas.state
+        });
+    }
+
+    function tikrintiBusena(StoredJob storage darbas, State laukiamaBusena) private view {
         if (darbas.state != laukiamaBusena) revert InvalidState();
     }
 
-    function priskirtiLesasDalyviams(Job storage darbas, State galutineBusena, uint256 vykdytojoDalis) private {
+    function priskirtiLesasDalyviams(StoredJob storage darbas, State galutineBusena, uint256 vykdytojoDalis) private {
         darbas.state = galutineBusena;
         totalLocked -= darbas.amount;
         totalWithdrawable += darbas.amount;

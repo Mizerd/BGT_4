@@ -11,6 +11,7 @@ const changes = {
   submitWork: "Įrašo rezultato maišą, peržiūros terminą ir būseną.",
   approveWork: "Atlaisvina įmoką ir priskiria vykdytojo balansui.",
   cancelJob: "Atšaukia darbą ir priskiria grąžą užsakovui.",
+  refundClient: "Vykdytojas atsisako darbo ir priskiria grąžą užsakovui.",
   refundExpiredJob: "Atšaukia pavėluotą darbą ir priskiria grąžą.",
   claimAfterDeadline: "Užbaigia neperžiūrėtą darbą ir priskiria atlygį.",
   openDispute: "Pakeičia būseną ir įrašo ginčo terminą.",
@@ -18,6 +19,16 @@ const changes = {
   expireDispute: "Užbaigia neatsakytą ginčą ir padalija įmoką pusiau.",
   withdraw: "Sumažina balansą ir perveda ETH gavėjui."
 };
+
+function source(root) {
+  if (process.env.SOURCE_COMMIT) return { commit: process.env.SOURCE_COMMIT, dirty: false };
+  try {
+    const run = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
+    return { commit: run(["rev-parse", "HEAD"]), dirty: run(["status", "--porcelain"]).length > 0 };
+  } catch {
+    return { commit: "unknown", dirty: true };
+  }
+}
 
 function sha256(filename) {
   return createHash("sha256").update(fs.readFileSync(filename)).digest("hex");
@@ -90,7 +101,11 @@ async function main() {
     });
   }
 
-  for (const scenario of ["success", "cancellation", "arbitration", "delivery-timeout", "review-timeout", "arbitration-timeout"]) {
+  const supported = Object.keys(changes).filter((name) => contract.interface.getFunction(name));
+  const scenarioNames = ["success", "cancellation", "arbitration", "delivery-timeout", "review-timeout", "arbitration-timeout"];
+  if (supported.includes("refundClient")) scenarioNames.push("freelancer-refund");
+
+  for (const scenario of scenarioNames) {
     const jobId = await contract.jobCount();
     const deliveryDeadline = nextTimestamp + deliveryPeriod;
     const workHash = ethers.id(`${scenario}-result`);
@@ -109,6 +124,11 @@ async function main() {
       if (scenario === "delivery-timeout") {
         nextTimestamp = deliveryDeadline + 1;
         await action(scenario, "refundExpiredJob", client, [jobId]);
+        clientShare = amount;
+        freelancerShare = 0n;
+        finalState = 4n;
+      } else if (scenario === "freelancer-refund") {
+        await action(scenario, "refundClient", freelancer, [jobId]);
         clientShare = amount;
         freelancerShare = 0n;
         finalState = 4n;
@@ -151,7 +171,7 @@ async function main() {
     scenarios.push({ scenario, jobId, title: "Paslaugos testas", amountWei: amount, deliveryDeadline, reviewPeriod, workHash, finalState, clientShareWei: clientShare, freelancerShareWei: freelancerShare });
   }
 
-  const summary = Object.keys(changes).map((functionName) => {
+  const summary = supported.map((functionName) => {
     const rows = transactions.filter((row) => row.functionName === functionName);
     assert.ok(rows.length > 0);
     const values = rows.map((row) => row.gasUsed);
@@ -185,8 +205,8 @@ async function main() {
   assert.deepEqual(decoded, beforeCall.job);
 
   const report = {
-    sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
-    sourceDirty: execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim().length > 0,
+    sourceCommit: source(root).commit,
+    sourceDirty: source(root).dirty,
     sourceHash: sha256(path.join(root, "contracts", "TrustEscrow.sol")),
     scriptHash: sha256(__filename),
     network: network.name, chainId: Number(chainId), contractAddress: address,

@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-01T09:19:44.924Z",
+  "scope": "Contract, deployment tools and gas; no GUI or public-network test",
+  "nodeVersion": "v24.19.0",
+  "compiler": "0.8.28+commit.7893614a.Emscripten.clang",
+  "dependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "2.1.2",
+    "@nomicfoundation/hardhat-ethers": "3.1.4",
+    "chai": "4.5.0",
+    "dotenv": "16.6.1",
+    "ethers": "6.17.0",
+    "hardhat": "2.30.0",
+    "solc": "0.8.28"
+  },
+  "configSha256": "60bc7b30a48ea9567078a86244f42ae04b7b810ea38d526dcbeecf413a119d16",
+  "testSuite": {
+    "sha256": "0b6c6ff023887ed33ab3acaa513c84be240f76b087370a55bf66d30dbb21fbc3",
+    "files": [
+      "contracts/test/EscrowReceiver.sol",
+      "contracts/test/ForceEther.sol",
+      "test/accounting.test.js",
+      "test/arbitration-timeout.test.js",
+      "test/authorization.test.js",
+      "test/cancellation.test.js",
+      "test/deadlines.test.js",
+      "test/deployment-tools.test.js",
+      "test/disputes.test.js",
+      "test/forced-ether.test.js",
+      "test/helpers/escrow.js",
+      "test/inputs.test.js",
+      "test/lifecycle.test.js",
+      "test/pagination.test.js",
+      "test/permissions.test.js",
+      "test/refunds.test.js",
+      "test/security.test.js",
+      "test/storage.test.js",
+      "test/transitions.test.js"
+    ]
+  },
+  "gasScriptSha256": "f8d829de6f04577e038ac6e29545cb6374b519d78445b34e48bdb62e2a30d3a9",
+  "gas": [
+    {
+      "functionName": "createJob",
+      "baseline": 227689,
+      "candidate": 161561,
+      "change": -66128
+    },
+    {
+      "functionName": "acceptJob",
+      "baseline": 51853,
+      "candidate": 32833,
+      "change": -19020
+    },
+    {
+      "functionName": "submitWork",
+      "baseline": 82292,
+      "candidate": 56349,
+      "change": -25943
+    },
+    {
+      "functionName": "approveWork",
+      "baseline": 85164,
+      "candidate": 83464,
+      "change": -1700
+    },
+    {
+      "functionName": "cancelJob",
+      "baseline": 102152,
+      "candidate": 83308,
+      "change": -18844
+    },
+    {
+      "functionName": "refundClient",
+      "baseline": null,
+      "candidate": 83294,
+      "change": null
+    },
+    {
+      "functionName": "refundExpiredJob",
+      "baseline": 87180,
+      "candidate": 83487,
+      "change": -3693
+    },
+    {
+      "functionName": "claimAfterDeadline",
+      "baseline": 87375,
+      "candidate": 83710,
+      "change": -3665
+    },
+    {
+      "functionName": "openDispute",
+      "baseline": 57322,
+      "candidate": 55431,
+      "change": -1891
+    },
+    {
+      "functionName": "resolveDispute",
+      "baseline": 109260,
+      "candidate": 105578,
+      "change": -3682
+    },
+    {
+      "functionName": "expireDispute",
+      "baseline": 107702,
+      "candidate": 106080,
+      "change": -1622
+    },
+    {
+      "functionName": "withdraw",
+      "baseline": 49892,
+      "candidate": 49892,
+      "change": 0
+    }
+  ],
+  "baseline": {
+    "ref": "V0.2-Blockchain",
+    "commit": "061d110f1532ade4e0ad37c54292c1ea4df3ddbc",
+    "exitCode": 12,
+    "tests": 121,
+    "passes": 109,
+    "failures": 12,
+    "pending": 0,
+    "sourceHash": "a55395effb42abf1f33d31d5fad5c96c687b9a12f2624e077fb72e6141b95358",
+    "deploymentCheckerHash": "d50f5ce121091ce02cb43cc767ddc3fbae7f043ee4869acd43e4dabab02c7839",
+    "runtimeBytecodeSha256": "a1283c6abe3be7ae21701e871c6f6918d01d8d34481e7bd0013c6872ce60fe64",
+    "failingTests": [
+      {
+        "title": "Diegimo duomenų patikra atmeta pakeistą šaltinio maišą",
+        "message": "Missing expected rejection."
+      },
+      {
+        "title": "Vykdytojo grąžinimas leidžia vykdytojui atsisakyti dar nepriimto darbo",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas grąžina priimto darbo įmoką nelaukiant darbo termino",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas leidžia grąžinti įmoką po pateikimo ir ginčo metu",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas leidžia grąžinti įmoką ir pasibaigus terminams",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas grąžinimą gali inicijuoti tik to darbo vykdytojas",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas būsena Completed nebeleidžia grąžinti įmokos",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas būsena Cancelled nebeleidžia grąžinti įmokos",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas būsena Resolved nebeleidžia grąžinti įmokos",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas po grąžinimo arbitras ir vykdytojas nebegali perskirstyti įmokos",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas nepaliečia kito to paties vykdytojo darbo",
+        "message": "escrow.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Saugomų laukų ribos atmeta įmoką, viršijančią 96 bitų ribą",
+        "message": "Expected transaction to be reverted with custom error 'InvalidAmount', but it didn't revert"
+      }
+    ],
+    "settings": {
+      "compilers": [
+        {
+          "version": "0.8.28",
+          "settings": {
+            "optimizer": {
+              "enabled": true,
+              "runs": 200
+            },
+            "evmVersion": "cancun",
+            "outputSelection": {
+              "*": {
+                "*": [
+                  "abi",
+                  "evm.bytecode",
+                  "evm.deployedBytecode",
+                  "evm.methodIdentifiers",
+                  "metadata"
+                ],
+                "": [
+                  "ast"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "chainId": 31337,
+      "hardfork": "cancun",
+      "initialDate": "2026-01-01T00:00:00.000Z",
+      "blockGasLimit": 60000000
+    }
+  },
+  "candidate": {
+    "ref": "HEAD",
+    "commit": "137c9f22a0eebc34c7e4847bf22f643d7e34e739",
+    "exitCode": 0,
+    "tests": 121,
+    "passes": 121,
+    "failures": 0,
+    "pending": 0,
+    "sourceHash": "b4cc6b25ee322740f5eaaac849de944ba79c29155cd7e2b2ad6c68b7f3ca2939",
+    "deploymentCheckerHash": "42b6f832e3586fe20d0156a5819ff32cdacaa5444113b744aad1b7a7239b65c0",
+    "runtimeBytecodeSha256": "80f8918508db093b6c3a3f25a2e410a5c1f2eafcf60694dc7f5ff6414a46eb35",
+    "failingTests": [],
+    "settings": {
+      "compilers": [
+        {
+          "version": "0.8.28",
+          "settings": {
+            "optimizer": {
+              "enabled": true,
+              "runs": 200
+            },
+            "evmVersion": "cancun",
+            "outputSelection": {
+              "*": {
+                "*": [
+                  "abi",
+                  "evm.bytecode",
+                  "evm.deployedBytecode",
+                  "evm.methodIdentifiers",
+                  "metadata"
+                ],
+                "": [
+                  "ast"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "chainId": 31337,
+      "hardfork": "cancun",
+      "initialDate": "2026-01-01T00:00:00.000Z",
+      "blockGasLimit": 60000000
+    }
+  }
+}

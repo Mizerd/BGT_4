@@ -12,6 +12,12 @@ Terminui pasibaigus veiksmą vis tiek turi iškviesti dalyvis; sutartis pati tra
 Nepriimtą darbą užsakovas gali atšaukti bet kada. Pateiktą darbą jis gali patvirtinti
 ir po peržiūros termino, jeigu dar nepradėtas ginčas ar neatlaisvintas mokėjimas.
 
+Vykdytojas bet kurioje nebaigtoje būsenoje (`Funded`, `InProgress`, `Submitted`,
+`Disputed`) gali iškviesti `refundClient` ir grąžinti visą įmoką užsakovui.
+Terminai šiam veiksmui netaikomi: vykdytojas atsisako tik savo teisės į mokėjimą.
+Darbas baigiamas būsena `Cancelled`, išsiunčiamas `ClientRefunded`. Taip užsakovui
+nereikia laukti darbo termino, kai vykdytojas jau žino, kad darbo neatliks.
+
 Arbitrui neatsakius, įmoka padalijama pusiau. Nelyginės sumos papildomas 1 wei
 atitenka užsakovui. Pavyzdžiui, iš 101 wei vykdytojui skiriama 50 wei,
 užsakovui – 51 wei. Tai iš anksto sutarta neveikimo taisyklė, ne darbo kokybės vertinimas.
