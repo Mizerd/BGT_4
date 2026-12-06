@@ -1,11 +1,11 @@
-node_modules/
+node_modules
 artifacts/
 cache/
 coverage/
 .env
 .env.*
 !.env.example
-deployments/*.json
+deployments/31337.json
 reports/latest/
 *.log
 .DS_Store

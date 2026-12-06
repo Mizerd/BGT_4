@@ -33,6 +33,7 @@ contract TrustEscrow {
     error NothingToWithdraw();
     error TransferFailed();
     error ReentrantCall();
+    error InvalidPageSize();
 
     event JobCreated(
         uint256 indexed jobId,
@@ -50,12 +51,14 @@ contract TrustEscrow {
     event JobCancelled(uint256 indexed jobId, address indexed client, uint256 amount);
     event DisputeOpened(uint256 indexed jobId, address indexed openedBy, uint256 disputeDeadline);
     event DisputeResolved(uint256 indexed jobId, uint256 freelancerAmount, uint256 clientAmount);
+    event DisputeExpired(uint256 indexed jobId, address indexed caller, uint256 freelancerAmount, uint256 clientAmount);
     event Withdrawal(address indexed account, uint256 amount);
 
     uint256 public constant MAX_TITLE_BYTES = 120;
     uint256 public constant MAX_DELIVERY_DELAY = 365 days;
     uint256 public constant MAX_REVIEW_PERIOD = 30 days;
     uint256 public constant ARBITRATION_PERIOD = 7 days;
+    uint256 public constant MAX_PAGE_SIZE = 50;
 
     mapping(uint256 => Job) private darbai;
     mapping(address => uint256) public balances;
@@ -174,10 +177,22 @@ contract TrustEscrow {
         Job storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.arbitrator) revert Unauthorized();
         tikrintiBusena(darbas, State.Disputed);
+        if (block.timestamp > darbas.disputeDeadline) revert DeadlinePassed();
         if (freelancerAmount > darbas.amount) revert InvalidAllocation();
 
         priskirtiLesasDalyviams(darbas, State.Resolved, freelancerAmount);
         emit DisputeResolved(jobId, freelancerAmount, darbas.amount - freelancerAmount);
+    }
+
+    function expireDispute(uint256 jobId) external {
+        Job storage darbas = gautiDarboIrasa(jobId);
+        if (msg.sender != darbas.client && msg.sender != darbas.freelancer) revert Unauthorized();
+        tikrintiBusena(darbas, State.Disputed);
+        if (block.timestamp <= darbas.disputeDeadline) revert DeadlineNotReached();
+
+        uint256 vykdytojoDalis = darbas.amount / 2;
+        priskirtiLesasDalyviams(darbas, State.Resolved, vykdytojoDalis);
+        emit DisputeExpired(jobId, msg.sender, vykdytojoDalis, darbas.amount - vykdytojoDalis);
     }
 
     function withdraw() external {
@@ -197,6 +212,18 @@ contract TrustEscrow {
 
     function getJob(uint256 jobId) external view returns (Job memory) {
         return gautiDarboIrasa(jobId);
+    }
+
+    function getJobs(uint256 offset, uint256 limit) external view returns (Job[] memory page) {
+        if (limit == 0 || limit > MAX_PAGE_SIZE) revert InvalidPageSize();
+        if (offset >= jobCount) return new Job[](0);
+
+        uint256 kiekis = jobCount - offset;
+        if (kiekis > limit) kiekis = limit;
+        page = new Job[](kiekis);
+        for (uint256 i = 0; i < kiekis; i++) {
+            page[i] = darbai[offset + i];
+        }
     }
 
     function gautiDarboIrasa(uint256 jobId) private view returns (Job storage darbas) {

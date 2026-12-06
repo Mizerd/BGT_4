@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { ethers } = require("hardhat");
+const { ethers, network } = require("hardhat");
 const { idiegtiSutarti } = require("./deploy");
 
 async function patvirtintiTransakcija(pavadinimas, transakcijosUzklausa) {
@@ -68,6 +68,9 @@ async function demonstruotiImokosGrazinima(sutartis, dalyviai, pateikimoTerminas
 }
 
 async function vykdytiDemonstracija() {
+  if (!["hardhat", "localhost"].includes(network.name)) {
+    throw new Error("Demonstraciją galima vykdyti tik vietiniame tinkle.");
+  }
   const { sutartis, paskyros } = await idiegtiSutarti();
   const [uzsakovas, vykdytojas, arbitras, pasalinis] = paskyros;
   const imoka = ethers.parseEther("0.01");
