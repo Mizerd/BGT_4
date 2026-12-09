@@ -81,6 +81,9 @@ export const validHash = (value) => /^0x[\da-fA-F]{64}$/.test(value) && value !=
 export const txLink = (chainId, hash) =>
   NETWORKS[chainId]?.explorer ? `${NETWORKS[chainId].explorer}/tx/${hash}` : '';
 
+export const addressLink = (chainId, address) =>
+  NETWORKS[chainId]?.explorer ? `${NETWORKS[chainId].explorer}/address/${address}` : '';
+
 export function parseEth(input) {
   const text = String(input).trim();
   if (!/^\d+(\.\d{1,18})?$/.test(text))
@@ -93,6 +96,12 @@ export function formatEth(value) {
   const wei = BigInt(value);
   const fraction = (wei % ETH).toString().padStart(18, '0').replace(/0+$/, '');
   return `${wei / ETH}${fraction ? '.' + fraction : ''}`;
+}
+
+export function shortEth(value) {
+  const [whole, fraction = ''] = formatEth(value).split('.');
+  const kept = fraction.slice(0, 4).replace(/0+$/, '');
+  return kept ? `${whole}.${kept}` : whole;
 }
 
 export function roleOf(job, account) {
@@ -176,9 +185,16 @@ export function describeError(error) {
       state: 'failed',
       text: 'MetaMask has not given this site access to this account or network. Use Edit connection.',
     };
+  if (error?.message === 'invalid account')
+    return {
+      state: 'failed',
+      text: 'MetaMask has not given this site access to this account. Use Edit connection.',
+    };
   const name = error?.revert?.name;
   if (name)
     return { state: 'failed', text: ERRORS[name] ?? `The contract rejected the call (${name}).` };
+  if (error?.code === 'TRANSACTION_REPLACED')
+    return { state: 'failed', text: 'The transaction was cancelled in MetaMask.' };
   if (error?.code === 'INSUFFICIENT_FUNDS')
     return { state: 'failed', text: 'Not enough ETH for the amount and gas.' };
   if (error?.code === 'CALL_EXCEPTION')

@@ -7,6 +7,8 @@ import {
   actionsFor,
   roleOf,
   formatEth,
+  shortEth,
+  addressLink,
   parseEth,
   validateJob,
   validHash,
@@ -52,19 +54,22 @@ const TX_TEXT = {
   failed: 'failed',
 };
 const JOB_ACTIONS = Object.keys(LABELS).filter((m) => m !== 'createJob' && m !== 'withdraw');
-let readId = 0;
+let reading = null;
+let stale = false;
 let dialog = null;
 
 function announce(text) {
   document.querySelector('#announcer').textContent = text;
 }
 
+function linkHtml(href, text) {
+  return href
+    ? `<a class="mono" href="${href}" target="_blank" rel="noreferrer">${text}</a>`
+    : `<span class="mono">${text}</span>`;
+}
+
 function hashHtml(hash) {
-  const link = txLink(state.chainId, hash);
-  if (!hash) return '';
-  return link
-    ? `<a class="mono" href="${link}" target="_blank" rel="noreferrer">${hash}</a>`
-    : `<span class="mono">${hash}</span>`;
+  return hash ? linkHtml(txLink(state.chainId, hash), hash) : '';
 }
 
 function txHtml(tx) {
@@ -84,7 +89,7 @@ function render() {
     )
     .join('');
   const account = state.account
-    ? `<span id="account" class="mono">${state.account}</span><span id="wallet-balance">${state.data ? formatEth(state.data.balance) + ' ETH' : ''}</span><button id="reconnect" data-action="reconnect">Edit connection</button>`
+    ? `<span id="account" class="mono">${state.account}</span><span id="wallet-balance">${state.data ? shortEth(state.data.balance) + ' ETH' : ''}</span><button id="reconnect" data-action="reconnect">Edit connection</button>`
     : '<button id="connect" class="primary" data-action="connect">Connect MetaMask</button>';
   root.innerHTML = `<header class="bar"><h1>TrustEscrow</h1>${
     ethereum
@@ -120,7 +125,7 @@ function renderMain() {
   return `${notice}
     ${state.txs[0] ? `<p id="tx-status">${txHtml(state.txs[0])}</p>` : ''}
     ${state.account ? '' : '<p class="muted">Connect MetaMask to create jobs or act on them.</p>'}
-    <p id="funds">${credit}Contract: ${formatEth(data.locked)} ETH locked, ${formatEth(data.withdrawable)} ETH to withdraw · Chain time: <span id="chain-time">${date(data.now)}</span> (block ${data.block})</p>
+    <p id="funds">${credit}Contract ${linkHtml(addressLink(state.chainId, state.contract.target), state.contract.target)}: ${formatEth(data.locked)} ETH locked, ${formatEth(data.withdrawable)} ETH to withdraw · Chain time: <span id="chain-time">${date(data.now)}</span> (block ${data.block})</p>
     <div class="toolbar"><select id="filter" aria-label="Show jobs"><option value="all">All jobs</option><option value="mine" ${state.filter === 'mine' ? 'selected' : ''}>My jobs</option></select><label class="check"><input type="checkbox" id="show-all" ${state.showAll ? 'checked' : ''}> Show all actions</label><button id="create" class="primary" data-action="create" ${!state.account || state.busy ? 'disabled' : ''}>New job</button></div>
     <div class="split"><section class="list" aria-label="Jobs">${rows || '<p class="empty muted">No jobs.</p>'}</section><section id="job-detail" aria-label="Selected job">${selected ? renderDetail(selected) : ''}</section></div>
     ${state.txs.length ? `<h2>Transactions</h2><ul id="transactions" class="list">${state.txs.map((tx) => `<li>${txHtml(tx)}</li>`).join('')}</ul>` : ''}`;
@@ -164,20 +169,25 @@ function renderDetail(job) {
   return `<h2 id="job-title">${esc(job.title)} <span class="muted">#${job.id}</span></h2><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${verify}${buttons ? `<div class="actions">${buttons}</div>` : ''}${notes}`;
 }
 
-async function refresh() {
+function refresh() {
   if (!state.contract) return render();
-  const id = ++readId;
-  try {
-    const data = await readState(state.contract, state.account);
-    if (id !== readId) return;
-    state.data = data;
-    state.notice = '';
-    if (!data.jobs.some((job) => job.id === state.selected))
-      state.selected = data.jobs[0]?.id ?? null;
-  } catch (error) {
-    if (id !== readId) return;
-    state.notice = `Could not read the contract: ${describeError(error).text}`;
+  stale = true;
+  reading ??= read().finally(() => (reading = null));
+  return reading;
+}
+
+async function read() {
+  while (stale) {
+    stale = false;
+    try {
+      state.data = await readState(state.contract, state.account);
+      state.notice = '';
+    } catch (error) {
+      state.notice = `Could not read the contract: ${describeError(error).text}`;
+    }
   }
+  if (state.data && !state.data.jobs.some((job) => job.id === state.selected))
+    state.selected = state.data.jobs[0]?.id ?? null;
   render();
 }
 
@@ -187,13 +197,14 @@ async function transact(method, jobId, args, value) {
   state.busy = true;
   render();
   try {
-    const result = await send(state.contract, method, args, value, (hash) => {
+    const result = await send(state.contract, state.account, method, args, value, (hash) => {
       tx.state = 'pending';
       tx.hash = hash;
       render();
     });
 
     tx.state = 'confirmed';
+    tx.hash = result.hash;
     tx.block = result.block;
     if (result.jobId) tx.jobId = state.selected = result.jobId;
   } catch (error) {

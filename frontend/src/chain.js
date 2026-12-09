@@ -100,15 +100,24 @@ function toJob(id, job) {
   };
 }
 
-export async function send(contract, method, args, value, onPending) {
-  const call = contract.connect(await provider.getSigner())[method];
+export async function send(contract, account, method, args, value, onPending) {
+  const call = contract.connect(await provider.getSigner(account))[method];
   const overrides = value ? { value } : {};
   await call.staticCall(...args, overrides);
   const tx = await call(...args, overrides);
   onPending(tx.hash);
-  const receipt = await tx.wait();
+
+  const receipt = await tx.wait().catch((error) => {
+    if (error.code === 'TRANSACTION_REPLACED' && !error.cancelled) return error.receipt;
+    throw error;
+  });
+
   const created = receipt.logs
     .map((log) => contract.interface.parseLog(log))
     .find((event) => event?.name === 'JobCreated');
-  return { block: receipt.blockNumber, jobId: created ? String(created.args.jobId) : null };
+  return {
+    hash: receipt.hash,
+    block: receipt.blockNumber,
+    jobId: created ? String(created.args.jobId) : null,
+  };
 }

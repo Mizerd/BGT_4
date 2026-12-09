@@ -1,17 +1,20 @@
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createApp } from '../server.js';
 import { LABELS } from '../src/model.js';
 import { ROOT, startChain, listen } from './test-chain.js';
 
 const SEPOLIA_RPC = process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
-const SCREENSHOTS = process.argv.includes('--screenshots')
-  ? path.resolve(process.argv[process.argv.indexOf('--screenshots') + 1])
-  : '';
+const option = (name) =>
+  process.argv.includes(name) ? path.resolve(process.argv[process.argv.indexOf(name) + 1]) : '';
+const SCREENSHOTS = option('--screenshots');
+const METRICS = option('--metrics');
+const APP = option('--app') || path.resolve(import.meta.dirname, '..');
+const { createApp } = await import(pathToFileURL(path.join(APP, 'server.js')));
 const FILE = {
   name: 'result.txt',
   mimeType: 'text/plain',
@@ -42,6 +45,7 @@ window.ethereum = {
 
 const results = [];
 let failed = false;
+let walletCalls = [];
 
 function check(name, ok, detail = '') {
   results.push(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ` ${detail}`}`);
@@ -50,6 +54,7 @@ function check(name, ok, detail = '') {
 }
 
 async function main() {
+  const started = Date.now();
   const chain = await startChain(18545 + Math.floor(Math.random() * 1000));
   const { rpc, accounts } = chain;
   const rpcUrl = chain.url;
@@ -69,6 +74,7 @@ async function main() {
       added: null,
       calls: [],
     };
+    walletCalls = wallet.calls;
     const rpcs = { 31337: rpcUrl, 11155111: SEPOLIA_RPC };
 
     async function forward(method, params) {
@@ -141,7 +147,7 @@ async function main() {
     async function shot(name) {
       if (!SCREENSHOTS) return;
       await mkdir(SCREENSHOTS, { recursive: true });
-      await page.screenshot({ path: path.join(SCREENSHOTS, name), fullPage: true });
+      await page.screenshot({ path: path.join(SCREENSHOTS, name) });
     }
 
     async function as(index) {
@@ -427,6 +433,7 @@ async function main() {
     await page.check('#show-all');
     await page.click('#action-approveWork');
     await waitText('#tx-status', /Approve work #\d+: failed - /);
+    await shot('05-contract-refused.png');
     await page.uncheck('#show-all');
     check(
       'Show all actions lets the contract itself refuse a stranger',
@@ -444,10 +451,10 @@ async function main() {
     await page.click(`#job-${job7}`);
     wallet.silent = 4;
     await page.click('#action-cancelJob');
-    await waitText('#tx-status', /Cancel job #\d+: failed - This account is not allowed/);
+    await waitText('#tx-status', /Cancel job #\d+: failed - .*Use Edit connection/);
     wallet.silent = null;
     check(
-      'Contract rejection from another account is shown as failed',
+      'A silent MetaMask account switch never sends from another account',
       (await badge(job7)) === 'Funded',
     );
 
@@ -569,9 +576,21 @@ async function main() {
     emptyServer.close();
     chain.stop();
   }
-  console.log(
-    `${failed ? 'FAILED' : 'OK'}: ${results.filter((r) => r.startsWith('PASS')).length} checks passed`,
-  );
+  const passed = results.filter((r) => r.startsWith('PASS')).length;
+  console.log(`${failed ? 'FAILED' : 'OK'}: ${passed} checks passed`);
+  if (METRICS) {
+    const requests = {};
+    for (const method of walletCalls) requests[method] = (requests[method] ?? 0) + 1;
+    const metrics = {
+      app: APP,
+      passed,
+      failed,
+      seconds: (Date.now() - started) / 1000,
+      requests: walletCalls.length,
+      byMethod: requests,
+    };
+    await writeFile(METRICS, JSON.stringify(metrics, null, 2) + '\n');
+  }
   process.exit(failed ? 1 : 0);
 }
 

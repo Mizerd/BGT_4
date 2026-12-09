@@ -1,0 +1,105 @@
+{
+  "scenario": "tools/gui-test.js (v0.3), 39 checks, fresh Hardhat node and deployment per run",
+  "runs": [
+    {
+      "app": "v0.2 (773cfce)",
+      "passed": 39,
+      "failed": false,
+      "seconds": 11.231,
+      "requests": 1250,
+      "byMethod": {
+        "eth_chainId": 355,
+        "eth_accounts": 74,
+        "eth_getCode": 4,
+        "eth_getBlockByNumber": 89,
+        "eth_call": 473,
+        "eth_blockNumber": 39,
+        "eth_requestAccounts": 2,
+        "eth_getBalance": 87,
+        "eth_estimateGas": 31,
+        "eth_sendTransaction": 31,
+        "eth_getTransactionByHash": 30,
+        "eth_getTransactionReceipt": 30,
+        "wallet_switchEthereumChain": 3,
+        "wallet_addEthereumChain": 1,
+        "wallet_requestPermissions": 1
+      },
+      "run": 1
+    },
+    {
+      "app": "v0.2 (773cfce)",
+      "passed": 39,
+      "failed": false,
+      "seconds": 11.249,
+      "requests": 1252,
+      "byMethod": {
+        "eth_chainId": 357,
+        "eth_accounts": 74,
+        "eth_getCode": 4,
+        "eth_getBlockByNumber": 89,
+        "eth_call": 473,
+        "eth_blockNumber": 39,
+        "eth_requestAccounts": 2,
+        "eth_getBalance": 87,
+        "eth_estimateGas": 31,
+        "eth_sendTransaction": 31,
+        "eth_getTransactionByHash": 30,
+        "eth_getTransactionReceipt": 30,
+        "wallet_switchEthereumChain": 3,
+        "wallet_addEthereumChain": 1,
+        "wallet_requestPermissions": 1
+      },
+      "run": 2
+    },
+    {
+      "app": "v0.3",
+      "passed": 39,
+      "failed": false,
+      "seconds": 11.371,
+      "requests": 1108,
+      "byMethod": {
+        "eth_chainId": 367,
+        "eth_accounts": 74,
+        "eth_getCode": 4,
+        "eth_getBlockByNumber": 67,
+        "eth_call": 363,
+        "eth_blockNumber": 39,
+        "eth_requestAccounts": 2,
+        "eth_getBalance": 65,
+        "eth_estimateGas": 31,
+        "eth_sendTransaction": 31,
+        "eth_getTransactionByHash": 30,
+        "eth_getTransactionReceipt": 30,
+        "wallet_switchEthereumChain": 3,
+        "wallet_addEthereumChain": 1,
+        "wallet_requestPermissions": 1
+      },
+      "run": 1
+    },
+    {
+      "app": "v0.3",
+      "passed": 39,
+      "failed": false,
+      "seconds": 11.382,
+      "requests": 1108,
+      "byMethod": {
+        "eth_chainId": 367,
+        "eth_accounts": 74,
+        "eth_getCode": 4,
+        "eth_getBlockByNumber": 67,
+        "eth_call": 363,
+        "eth_blockNumber": 39,
+        "eth_requestAccounts": 2,
+        "eth_getBalance": 65,
+        "eth_estimateGas": 31,
+        "eth_sendTransaction": 31,
+        "eth_getTransactionByHash": 30,
+        "eth_getTransactionReceipt": 30,
+        "wallet_switchEthereumChain": 3,
+        "wallet_addEthereumChain": 1,
+        "wallet_requestPermissions": 1
+      },
+      "run": 2
+    }
+  ]
+}
