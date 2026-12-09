@@ -10,9 +10,14 @@
   "scripts": {
     "start": "node server.js",
     "test": "node tools/run-tests.js",
-    "check": "node tools/check-syntax.js"
+    "test:gui": "node tools/gui-test.js",
+    "check": "node tools/check-syntax.js",
+    "chain": "node tools/chain.js"
   },
   "dependencies": {
     "ethers": "6.17.0"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
   }
 }
