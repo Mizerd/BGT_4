@@ -189,19 +189,3 @@ UI – [`frontend/docs/screenshots/`](frontend/docs/screenshots/):
 | Neprisijungus | Sutartis atmeta svetimą paskyrą |
 |---|---|
 | ![Neprisijungus](frontend/docs/screenshots/01-not-connected.png) | ![Sutartis atmeta](frontend/docs/screenshots/05-contract-refused.png) |
-
-## 8. Sepolia demonstracija
-
-Sutartis [`0xfC032df69A7EAAA547a002713216ac7700Aa2F60`](https://sepolia.etherscan.io/address/0xfC032df69A7EAAA547a002713216ac7700Aa2F60)
-įdiegta iš commit `c2fbb75`. Scenarijus per DApp su trimis skirtingomis paskyromis ir
-įrodymų skriptas – [Sepolia instrukcija](docs/testnet.md#2-dapp-scenarijus-sepolia-tinkle).
-Visos šio adreso transakcijos su grafine suvestine (atnaujinama `npm --prefix frontend run dashboard:sepolia`) –
-[DApp transakcijų suvestinė](frontend/README.md#transakcijų-suvestinė).
-
-| # | Funkcija | Paskyra | Įvykis | Transakcija |
-|---:|---|---|---|---|
-| 1 | `createJob` | Užsakovas | `JobCreated` | TODO: tx maiša |
-| 2 | `acceptJob` | Vykdytojas | `JobAccepted` | TODO: tx maiša |
-| 3 | `submitWork` | Vykdytojas | `WorkSubmitted` | TODO: tx maiša |
-| 4 | `approveWork` | Užsakovas | `JobCompleted` | TODO: tx maiša |
-| 5 | `withdraw` | Vykdytojas | `Withdrawal` | TODO: tx maiša |
