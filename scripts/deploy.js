@@ -4,20 +4,39 @@ const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const { ethers, artifacts, network } = require("hardhat");
 
-function gautiSaltinioDuomenis() {
-  const projektoKatalogas = path.join(__dirname, "..");
-  const sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], {
-    cwd: projektoKatalogas, encoding: "utf8"
-  }).trim();
-  const pakeistiFailai = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
-    cwd: projektoKatalogas, encoding: "utf8"
-  }).trim();
+const PROJEKTO_KATALOGAS = path.join(__dirname, "..");
+const DIEGIMU_KATALOGAS = path.join(PROJEKTO_KATALOGAS, "deployments");
+
+function vykdytiGitKomanda(argumentai, projektoKatalogas) {
+  return execFileSync("git", argumentai, { cwd: projektoKatalogas, encoding: "utf8", stdio: "pipe" }).trim();
+}
+
+function gautiSaltinioDuomenis(projektoKatalogas) {
   const sutartiesKodas = fs.readFileSync(path.join(projektoKatalogas, "contracts", "TrustEscrow.sol"));
   const sourceHash = createHash("sha256").update(sutartiesKodas).digest("hex");
+
+  let sourceCommit;
+  let pakeistiFailai;
+  try {
+    sourceCommit = vykdytiGitKomanda(["rev-parse", "HEAD"], projektoKatalogas);
+    pakeistiFailai = vykdytiGitKomanda(["status", "--porcelain", "--untracked-files=no"], projektoKatalogas);
+  } catch {
+    // ZIP kopijoje nėra Git istorijos, todėl versija pažymima kaip nežinoma.
+    return { sourceCommit: "unknown", sourceDirty: true, sourceHash };
+  }
   return { sourceCommit, sourceDirty: pakeistiFailai.length > 0, sourceHash };
 }
 
-async function idiegtiSutarti() {
+function issaugotiDiegimoDuomenis(diegimuKatalogas, diegimoDuomenys) {
+  const failoKelias = path.join(diegimuKatalogas, `${diegimoDuomenys.chainId}.json`);
+  fs.mkdirSync(diegimuKatalogas, { recursive: true });
+  fs.writeFileSync(failoKelias, `${JSON.stringify(diegimoDuomenys, null, 2)}\n`);
+  return failoKelias;
+}
+
+// Diegimo duomenys įrašomi tik tada, kai nurodytas katalogas.
+// Demonstracija katalogo nenurodo, todėl sąsajos naudojamas failas nepasikeičia.
+async function idiegtiSutarti(diegimuKatalogas) {
   const arSepolia = network.name === "sepolia";
   if (arSepolia && (!process.env.SEPOLIA_RPC_URL || !process.env.SEPOLIA_PRIVATE_KEY)) {
     throw new Error("Prieš diegimą .env faile nurodykite SEPOLIA_RPC_URL ir SEPOLIA_PRIVATE_KEY.");
@@ -27,6 +46,14 @@ async function idiegtiSutarti() {
   const laukiamasTinkloId = arSepolia ? 11155111n : 31337n;
   if (tinkloId !== laukiamasTinkloId) {
     throw new Error(`Laukta tinklo ${laukiamasTinkloId}, gautas ${tinkloId}.`);
+  }
+
+  const saltinis = gautiSaltinioDuomenis(PROJEKTO_KATALOGAS);
+  if (arSepolia && (saltinis.sourceCommit === "unknown" || saltinis.sourceDirty)) {
+    throw new Error("Viešam diegimui reikia Git kopijos be neįrašytų pakeitimų: įrašykite juos su git commit.");
+  }
+  if (saltinis.sourceCommit === "unknown") {
+    console.log("Projektas ne Git kopijoje: sourceCommit bus \"unknown\", sourceDirty – true.");
   }
 
   const paskyros = await ethers.getSigners();
@@ -42,7 +69,6 @@ async function idiegtiSutarti() {
     throw new Error("Diegimo paskyrai reikia Sepolia testinių ETH.");
   }
 
-  const saltinis = gautiSaltinioDuomenis();
   const { abi, deployedBytecode } = await artifacts.readArtifact("TrustEscrow");
   const sutartiesGamykla = await ethers.getContractFactory("TrustEscrow", uzsakovas);
   const sutartis = await sutartiesGamykla.deploy();
@@ -80,11 +106,6 @@ async function idiegtiSutarti() {
     abi
   };
 
-  const katalogas = path.join(__dirname, "..", "deployments");
-  const failoKelias = path.join(katalogas, `${tinkloId}.json`);
-  fs.mkdirSync(katalogas, { recursive: true });
-  fs.writeFileSync(failoKelias, `${JSON.stringify(diegimoDuomenys, null, 2)}\n`);
-
   console.log(`Sutarties adresas: ${sutartiesAdresas}`);
   console.log(`Tinklo ID: ${tinkloId}, diegimo transakcijos maišas: ${transakcijosMaisas}`);
   if (arSepolia) {
@@ -97,15 +118,21 @@ async function idiegtiSutarti() {
       "Pašalinis": dalyviai.outsider
     });
   }
-  console.log(`Sutarties adresas ir ABI įrašyti į deployments/${tinkloId}.json`);
+
+  if (diegimuKatalogas) {
+    const failoKelias = issaugotiDiegimoDuomenis(diegimuKatalogas, diegimoDuomenys);
+    console.log(`Sutarties adresas ir ABI įrašyti į ${path.relative(PROJEKTO_KATALOGAS, failoKelias)}`);
+  } else {
+    console.log("Diegimo duomenys neįrašyti: deployments/ failai nepakeisti.");
+  }
   return { sutartis, dalyviai, kvitas, paskyros, diegimoDuomenys };
 }
 
 if (require.main === module) {
-  idiegtiSutarti().catch((klaida) => {
+  idiegtiSutarti(DIEGIMU_KATALOGAS).catch((klaida) => {
     console.error(`Diegimo klaida: ${klaida.shortMessage || klaida.message}`);
     process.exitCode = 1;
   });
 }
 
-module.exports = { idiegtiSutarti };
+module.exports = { idiegtiSutarti, gautiSaltinioDuomenis, DIEGIMU_KATALOGAS };

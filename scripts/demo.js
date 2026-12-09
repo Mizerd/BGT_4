@@ -84,6 +84,7 @@ async function vykdytiDemonstracija() {
   if (!["hardhat", "localhost"].includes(network.name)) {
     throw new Error("Demonstraciją galima vykdyti tik vietiniame tinkle.");
   }
+  // Katalogas nenurodomas: demonstracija neperrašo sąsajos naudojamų diegimo duomenų.
   const { sutartis, paskyros } = await idiegtiSutarti();
   const [uzsakovas, vykdytojas, arbitras, pasalinis] = paskyros;
   const imoka = ethers.parseEther("0.01");
@@ -117,7 +118,11 @@ async function vykdytiDemonstracija() {
   });
 }
 
-vykdytiDemonstracija().catch((klaida) => {
-  console.error(`Demonstracijos klaida: ${klaida.shortMessage || klaida.message}`);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  vykdytiDemonstracija().catch((klaida) => {
+    console.error(`Demonstracijos klaida: ${klaida.shortMessage || klaida.message}`);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { vykdytiDemonstracija };
