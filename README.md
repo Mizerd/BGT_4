@@ -151,39 +151,3 @@ Pirmojo `createJob` mokestis (`gasUsed × effectiveGasPrice`):
 atskirai į sutartį pervesta **0,01 ETH** įmoka. `eth_call` → `getJob(0)` nesukūrė
 transakcijos ir nepaėmė mokesčio: bloko numeris, nonce, balansai ir darbo duomenys
 nepasikeitė. [Visos funkcijos ir paaiškinimai](docs/gas.md).
-
-## 7. Versijos ir peržiūra
-
-| Versija | Turinys | Testai |
-|---|---|---:|
-| v0.1 (žyma `V0.1-Blockchain`) | Modelis, diagramos, sutartis, vietinis diegimas ir demonstracija | 25/25 |
-| v0.2 (`061d110`) | Arbitro neveikimo taisyklė, puslapiai, testai, diegimo patikra, ABI, gas | 89/89 |
-| v0.3 (`137c9f2`) | DI peržiūros pakeitimai, palyginimas su v0.2 | 121/121 |
-| Pateikimas (`4f79ca4`) | Skaitomumas, diegimo duomenų apsauga, atnaujinti matavimai | 125/125 |
-
-Tas pats 125 testų rinkinys: v0.2 – 109/125, pateikiama versija – 125/125.
-v0.2 nepraeina 13 testų dėl tikrų elgsenos skirtumų (`refundClient`, 96 bitų riba,
-supakuota saugykla, `sourceHash` patikra) ir 3 diegimo įrankių testų, kurių sąsajos
-v0.2 neturėjo. Taisyklės ir apskaita nepasikeitė.
-[Peržiūra](docs/review.md) · [Palyginimas](docs/validation.md) · [Rezultatai](reports/reference/comparison.json).
-
-## 8. Ribos ir indėlis
-
-`workHash` susieja pateikimą su už grandinės saugomu rezultatu. Darbo kokybę
-vertina dalyviai. Pasibaigus terminui veiksmą turi iškviesti dalyvis.
-Arbitrui neatsakius per 7 dienas, bet kuri darbo šalis gali padalyti įmoką pusiau;
-nelyginis paskutinis wei tenka užsakovui. [Terminai ir ribos](docs/rules.md) ·
-[Sutarties patikra](docs/security.md). Testai patikrina aprašytus scenarijus, bet
-neįrodo visų galimų klaidų nebuvimo.
-
-| Dalis | Atsakomybė / būsena |
-|---|---|
-| Rokas Smetonis, 1 studentas | Sutartis, testai, diegimo įrankiai, ABI, gas analizė, peržiūra ir techniniai aprašai. Atlikta. |
-| 2 studentas | DApp, MetaMask, sąsajos patikra ir ekranvaizdžiai. `main` šakoje dar nėra. |
-| Sepolia diegimas | Atlikta: [`0xfC032df69A7EAAA547a002713216ac7700Aa2F60`](https://sepolia.etherscan.io/address/0xfC032df69A7EAAA547a002713216ac7700Aa2F60), [diegimo transakcija](https://sepolia.etherscan.io/tx/0x65a4e2391b2e6870ad77846f7d4e2f84734881f93e134ff69a3333bd8a236da3), kodas `c2fbb75`. |
-| Sepolia DApp scenarijus | MetaMask demonstracija dar neatlikta – [Sepolia patikra](docs/testnet.md). |
-
-Šaltiniai: VU BGT 4 užduoties formuluotė (2026),
-[Solidity](https://docs.soliditylang.org/en/v0.8.28/),
-[Hardhat 2](https://v2.hardhat.org/hardhat-runner/docs/getting-started),
-[ethers 6](https://docs.ethers.org/v6/).
