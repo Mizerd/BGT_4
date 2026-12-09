@@ -18,7 +18,10 @@ contract TrustEscrow {
         State state;
     }
 
-    // Packed into four fixed slots plus the title; getJob still returns Job.
+    // Saugykloje užima 6 lizdus: 5 fiksuotus (0–4) ir pavadinimo lizdą (5).
+    // Ilgesnis nei 31 baito pavadinimas naudoja papildomus lizdus.
+    // createJob įrašo 4 iš jų: 0, 1, 2 ir pavadinimo; 3 ir 4 lieka nuliniai.
+    // getJob ir getJobs grąžina išplėstą Job struktūrą.
     struct StoredJob {
         address client;
         uint64 deliveryDeadline;
@@ -171,10 +174,10 @@ contract TrustEscrow {
     function refundClient(uint256 jobId) external {
         StoredJob storage darbas = gautiDarboIrasa(jobId);
         if (msg.sender != darbas.freelancer) revert Unauthorized();
-        State busena = darbas.state;
+        State dabartineBusena = darbas.state;
         if (
-            busena != State.Funded && busena != State.InProgress &&
-            busena != State.Submitted && busena != State.Disputed
+            dabartineBusena != State.Funded && dabartineBusena != State.InProgress &&
+            dabartineBusena != State.Submitted && dabartineBusena != State.Disputed
         ) revert InvalidState();
 
         priskirtiLesasDalyviams(darbas, State.Cancelled, 0);
@@ -232,26 +235,26 @@ contract TrustEscrow {
         vykstaIsmokejimas = true;
         balances[msg.sender] = 0;
         totalWithdrawable -= ismokamaSuma;
-        (bool pervesta, ) = payable(msg.sender).call{value: ismokamaSuma}("");
-        if (!pervesta) revert TransferFailed();
+        (bool lesosPervestos, ) = payable(msg.sender).call{value: ismokamaSuma}("");
+        if (!lesosPervestos) revert TransferFailed();
         vykstaIsmokejimas = false;
 
         emit Withdrawal(msg.sender, ismokamaSuma);
     }
 
     function getJob(uint256 jobId) external view returns (Job memory) {
-        return paruostiDarboKopija(gautiDarboIrasa(jobId));
+        return gautiDarboDuomenis(gautiDarboIrasa(jobId));
     }
 
     function getJobs(uint256 offset, uint256 limit) external view returns (Job[] memory page) {
         if (limit == 0 || limit > MAX_PAGE_SIZE) revert InvalidPageSize();
         if (offset >= jobCount) return new Job[](0);
 
-        uint256 kiekis = jobCount - offset;
-        if (kiekis > limit) kiekis = limit;
-        page = new Job[](kiekis);
-        for (uint256 i = 0; i < kiekis; i++) {
-            page[i] = paruostiDarboKopija(darbai[offset + i]);
+        uint256 puslapioDydis = jobCount - offset;
+        if (puslapioDydis > limit) puslapioDydis = limit;
+        page = new Job[](puslapioDydis);
+        for (uint256 i = 0; i < puslapioDydis; i++) {
+            page[i] = gautiDarboDuomenis(darbai[offset + i]);
         }
     }
 
@@ -260,7 +263,7 @@ contract TrustEscrow {
         return darbai[jobId];
     }
 
-    function paruostiDarboKopija(StoredJob storage darbas) private view returns (Job memory) {
+    function gautiDarboDuomenis(StoredJob storage darbas) private view returns (Job memory) {
         return Job({
             client: darbas.client,
             freelancer: darbas.freelancer,

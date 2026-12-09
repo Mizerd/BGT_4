@@ -188,8 +188,9 @@ pašalinio dalyvio atmetimą; po atsiėmimų sutarties likutis – 0 wei.
 | `resolveDispute` | Du kreditai pagal arbitro sprendimą | 109260 | 105578 |
 | `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 | 49892 |
 
-Darbo sukūrimas brangiausias, nes įrašo daugiausia naujų saugyklos lizdų;
-v0.3 juos supakavo iš 7 į 4. `withdraw` darbo duomenų neliečia, todėl nepasikeitė.
+Darbo sukūrimas brangiausias, nes užpildo daugiausia naujų saugyklos lizdų.
+v0.3 darbo įrašas užima 6 lizdus vietoj 11, o `createJob` užpildo 4 vietoj 7
+([saugyklos išdėstymas](docs/gas.md#saugyklos-išdėstymas)). `withdraw` darbo duomenų neliečia, todėl nepasikeitė.
 Pirmojo v0.3 `createJob` mokestis (`gasUsed × effectiveGasPrice`):
 `161561 × 1771079167 = 286137321299687 wei`, arba **0,000286137321299687 ETH**.
 Atskirai į sutartį pervesta **0,01 ETH** įmoka.

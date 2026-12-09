@@ -52,12 +52,36 @@ gautas tuo pačiu scenarijumi su `V0.2-Blockchain` sutartimi (`npm run compare`)
 
 ## 3. Kodėl kainos skiriasi
 
+### Saugyklos išdėstymas
+
+Lizdų skaičius paimtas iš kompiliatoriaus `storageLayout` (solc 0.8.28), o
+užpildyti lizdai patikrinti `eth_getStorageAt` teste (`test/storage.test.js`).
+Skiriami **užimami** lizdai (kiek vietos darbui skirta) ir **užpildomi**
+lizdai (kiek iš jų `createJob` pakeičia iš nulio).
+
+| Versija | Užimami lizdai | `createJob` užpildo |
+|---|---|---|
+| v0.2 `Job` | 11: kiekvienas laukas atskirai (352 baitai) | 7: trys adresai, suma, terminas, peržiūros trukmė, pavadinimas |
+| v0.3 `StoredJob` | 6: 5 fiksuoti (0–4) ir pavadinimo lizdas (5), iš viso 192 baitai | 4: lizdai 0, 1, 2 ir pavadinimo |
+
+| Lizdas | v0.3 laukai | Užpildo |
+|---|---|---|
+| 0 | `client`, `deliveryDeadline` (`uint64`), `reviewPeriod` (`uint32`) | `createJob` |
+| 1 | `freelancer`, `reviewDeadline` (`uint64`), `state` | `createJob`; terminą ir būseną keičia vėliau |
+| 2 | `arbitrator`, `amount` (`uint96`) | `createJob` |
+| 3 | `disputeDeadline` (`uint64`) | `openDispute` |
+| 4 | `workHash` | `submitWork` |
+| 5 | `title` | `createJob` |
+
+Pavadinimas iki 31 baito telpa 5 lizde. Ilgesnis užima papildomus duomenų lizdus:
+120 baitų pavadinimas – dar 4 lizdus. Matavimuose naudojamas 16 baitų pavadinimas.
+
 Brangiausia operacija – naujo saugyklos lizdo įrašymas (nulis → ne nulis, apie
 22 100 gas su pirmu skaitymu). Pakeisti jau užpildytą lizdą kainuoja apie 2 900 gas.
 
 - **`createJob`** brangiausias: sukuria darbą ir išsiunčia išsamų `JobCreated`.
-  v0.2 kiekvienas laukas užėmė atskirą lizdą – 7 nauji lizdai. v0.3 adresai sujungti
-  su terminais ir suma: 4 nauji lizdai. Skirtumas ≈ 3 × 22 100 = 66 300 gas,
+  v0.2 užpildė 7 naujus darbo lizdus, v0.3 – 4: adresai sujungti su terminais
+  ir suma, o 3 ir 4 lizdai lieka nuliniai iki ginčo ar pateikimo. Skirtumas ≈ 3 × 22 100 = 66 300 gas,
   išmatuota −66 128. Kiti `createJob` kvietimai: v0.2 – 210589, v0.3 – 144461,
   nes `jobCount` ir `totalLocked` jau nenuliniai.
 - **`acceptJob`** v0.2 rašė būseną į tuščią lizdą (`Funded` = 0). v0.3 būsena yra

@@ -16,7 +16,7 @@ versijose; v0.3 peržiūrai – Claude Code (Claude Opus 5.5).
 | Sritis | Pasiūlymas | Kodėl | Patikra |
 |---|---|---|---|
 | Sutarties logika | `refundClient`: vykdytojas gali grąžinti visą įmoką bet kurioje nebaigtoje būsenoje | v0.2 priimto darbo įmoka grįždavo tik po darbo termino (iki 365 d.), net jei vykdytojas sutinka nutraukti | 10 testų: v0.2 – 0/10, v0.3 – 10/10 |
-| Kodo struktūra / gas | `StoredJob` supakuotas į 4 fiksuotus lizdus + pavadinimą; `getJob` grąžina tą patį `Job` | Mažiau naujų saugyklos įrašų kiekviename darbe; ABI skaitymo funkcijoms nepasikeičia | `createJob` −29 %, `acceptJob` −37 %, `submitWork` −32 %; 3 ribų testai |
+| Kodo struktūra / gas | `StoredJob` supakuotas: 6 lizdai vietoj 11 (5 fiksuoti + pavadinimas), `createJob` užpildo 4 vietoj 7; `getJob` grąžina tą patį `Job` | Mažiau naujų saugyklos įrašų kiekviename darbe; ABI skaitymo funkcijoms nepasikeičia | `createJob` −29 %, `acceptJob` −37 %, `submitWork` −32 %; 3 ribų testai |
 | Testai | Gavėjo atsisakymas, pakartotinis `withdraw`, atgaliniai kvietimai, priverstinis ETH | v0.2 netikrino sutartinių gavėjų | 9 testai, praeina abiem versijoms |
 | Diegimo įrankiai | Tikrinti `sourceHash` | v0.2 priimdavo pakeistą šaltinio maišą | Regresijos testas: v0.2 nepraeina, v0.3 praeina |
 
