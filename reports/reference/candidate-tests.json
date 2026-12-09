@@ -1,20 +1,20 @@
 {
   "stats": {
-    "suites": 16,
-    "tests": 121,
-    "passes": 121,
+    "suites": 17,
+    "tests": 125,
+    "passes": 125,
     "pending": 0,
     "failures": 0,
-    "start": "2026-12-01T09:19:41.230Z",
-    "end": "2026-12-01T09:19:43.554Z",
-    "duration": 2324
+    "start": "2026-12-09T12:19:28.152Z",
+    "end": "2026-12-09T12:19:31.368Z",
+    "duration": 3216
   },
   "tests": [
     {
       "title": "atsiėmimai nepaliečia kito darbo įmokos",
       "fullTitle": "Kelių darbų apskaita atsiėmimai nepaliečia kito darbo įmokos",
       "file": "candidate/test/accounting.test.js",
-      "duration": 23,
+      "duration": 31,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -23,7 +23,7 @@
       "title": "sudeda to paties adreso grąžą ir kito darbo atlygį",
       "fullTitle": "Kelių darbų apskaita sudeda to paties adreso grąžą ir kito darbo atlygį",
       "file": "candidate/test/accounting.test.js",
-      "duration": 11,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -32,7 +32,7 @@
       "title": "arbitras gali skirti visą vieno wei įmoką bet kuriai šaliai",
       "fullTitle": "Kelių darbų apskaita arbitras gali skirti visą vieno wei įmoką bet kuriai šaliai",
       "file": "candidate/test/accounting.test.js",
-      "duration": 11,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -41,7 +41,7 @@
       "title": "atskirai išmoka pavėluoto darbo grąžą ir neperžiūrėto darbo atlygį",
       "fullTitle": "Kelių darbų apskaita atskirai išmoka pavėluoto darbo grąžą ir neperžiūrėto darbo atlygį",
       "file": "candidate/test/accounting.test.js",
-      "duration": 10,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -50,7 +50,7 @@
       "title": "atmeta tiesioginį ETH siuntimą be darbo sukūrimo",
       "fullTitle": "Kelių darbų apskaita atmeta tiesioginį ETH siuntimą be darbo sukūrimo",
       "file": "candidate/test/accounting.test.js",
-      "duration": 7,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -59,7 +59,7 @@
       "title": "bendras vykdytojas vienu atsiėmimu gauna skirtingų užsakovų mokėjimus",
       "fullTitle": "Kelių darbų apskaita bendras vykdytojas vienu atsiėmimu gauna skirtingų užsakovų mokėjimus",
       "file": "candidate/test/accounting.test.js",
-      "duration": 10,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -68,7 +68,7 @@
       "title": "leidžia arbitrui priimti sprendimą paskutinę termino sekundę",
       "fullTitle": "Arbitro neveikimas leidžia arbitrui priimti sprendimą paskutinę termino sekundę",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -77,7 +77,7 @@
       "title": "neleidžia taikyti neveikimo taisyklės paskutinę termino sekundę",
       "fullTitle": "Arbitro neveikimas neleidžia taikyti neveikimo taisyklės paskutinę termino sekundę",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 9,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -86,25 +86,25 @@
       "title": "atmeta pavėluotą arbitro sprendimą nepakeisdamas apskaitos",
       "fullTitle": "Arbitro neveikimas atmeta pavėluotą arbitro sprendimą nepakeisdamas apskaitos",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 8,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
     },
     {
-      "title": "leidžia darbo šaliai client užbaigti ginčą iškart po termino",
-      "fullTitle": "Arbitro neveikimas leidžia darbo šaliai client užbaigti ginčą iškart po termino",
+      "title": "leidžia darbo šaliai uzsakovas užbaigti ginčą iškart po termino",
+      "fullTitle": "Arbitro neveikimas leidžia darbo šaliai uzsakovas užbaigti ginčą iškart po termino",
+      "file": "candidate/test/arbitration-timeout.test.js",
+      "duration": 7,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "leidžia darbo šaliai vykdytojas užbaigti ginčą iškart po termino",
+      "fullTitle": "Arbitro neveikimas leidžia darbo šaliai vykdytojas užbaigti ginčą iškart po termino",
       "file": "candidate/test/arbitration-timeout.test.js",
       "duration": 6,
-      "currentRetry": 0,
-      "speed": "fast",
-      "err": {}
-    },
-    {
-      "title": "leidžia darbo šaliai freelancer užbaigti ginčą iškart po termino",
-      "fullTitle": "Arbitro neveikimas leidžia darbo šaliai freelancer užbaigti ginčą iškart po termino",
-      "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 4,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -122,7 +122,7 @@
       "title": "išsaugo visą 100 wei įmoką ją dalydamas ir išmokėdamas",
       "fullTitle": "Arbitro neveikimas išsaugo visą 100 wei įmoką ją dalydamas ir išmokėdamas",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -131,7 +131,7 @@
       "title": "išsaugo visą 101 wei įmoką ją dalydamas ir išmokėdamas",
       "fullTitle": "Arbitro neveikimas išsaugo visą 101 wei įmoką ją dalydamas ir išmokėdamas",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -140,7 +140,7 @@
       "title": "neleidžia pašaliniam asmeniui ar arbitrui iškviesti neveikimo taisyklės",
       "fullTitle": "Arbitro neveikimas neleidžia pašaliniam asmeniui ar arbitrui iškviesti neveikimo taisyklės",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 10,
+      "duration": 15,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -149,9 +149,9 @@
       "title": "neleidžia pakartotinai tęsti ar išmokėti užbaigto ginčo",
       "fullTitle": "Arbitro neveikimas neleidžia pakartotinai tęsti ar išmokėti užbaigto ginčo",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 32,
+      "duration": 43,
       "currentRetry": 0,
-      "speed": "fast",
+      "speed": "medium",
       "err": {}
     },
     {
@@ -167,7 +167,7 @@
       "title": "atmeta neegzistuojantį ginčą",
       "fullTitle": "Arbitro neveikimas atmeta neegzistuojantį ginčą",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 0,
+      "duration": 1,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -176,7 +176,7 @@
       "title": "nepritaiko neveikimo taisyklės būsenai Funded",
       "fullTitle": "Arbitro neveikimas nepritaiko neveikimo taisyklės būsenai Funded",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -185,7 +185,7 @@
       "title": "nepritaiko neveikimo taisyklės būsenai Completed",
       "fullTitle": "Arbitro neveikimas nepritaiko neveikimo taisyklės būsenai Completed",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 6,
+      "duration": 10,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -194,7 +194,7 @@
       "title": "nepritaiko neveikimo taisyklės būsenai Cancelled",
       "fullTitle": "Arbitro neveikimas nepritaiko neveikimo taisyklės būsenai Cancelled",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -203,7 +203,7 @@
       "title": "užsakovas ir arbitras negali priimti darbo už vykdytoją",
       "fullTitle": "Teisių atskyrimas užsakovas ir arbitras negali priimti darbo už vykdytoją",
       "file": "candidate/test/authorization.test.js",
-      "duration": 7,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -212,7 +212,7 @@
       "title": "užsakovas ir arbitras negali pateikti rezultato",
       "fullTitle": "Teisių atskyrimas užsakovas ir arbitras negali pateikti rezultato",
       "file": "candidate/test/authorization.test.js",
-      "duration": 9,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -221,7 +221,7 @@
       "title": "vykdytojas ir arbitras negali patvirtinti atlygio",
       "fullTitle": "Teisių atskyrimas vykdytojas ir arbitras negali patvirtinti atlygio",
       "file": "candidate/test/authorization.test.js",
-      "duration": 11,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -230,7 +230,7 @@
       "title": "nepriimtą darbą atšaukia tik užsakovas",
       "fullTitle": "Teisių atskyrimas nepriimtą darbą atšaukia tik užsakovas",
       "file": "candidate/test/authorization.test.js",
-      "duration": 10,
+      "duration": 14,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -239,7 +239,7 @@
       "title": "pavėluoto darbo grąžinimo negali inicijuoti kiti dalyviai",
       "fullTitle": "Teisių atskyrimas pavėluoto darbo grąžinimo negali inicijuoti kiti dalyviai",
       "file": "candidate/test/authorization.test.js",
-      "duration": 11,
+      "duration": 14,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -248,7 +248,7 @@
       "title": "pasibaigusia peržiūra pasinaudoja tik paskirtas vykdytojas",
       "fullTitle": "Teisių atskyrimas pasibaigusia peržiūra pasinaudoja tik paskirtas vykdytojas",
       "file": "candidate/test/authorization.test.js",
-      "duration": 11,
+      "duration": 15,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -257,7 +257,7 @@
       "title": "arbitras ir pašalinis adresas negali sukelti ginčo",
       "fullTitle": "Teisių atskyrimas arbitras ir pašalinis adresas negali sukelti ginčo",
       "file": "candidate/test/authorization.test.js",
-      "duration": 8,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -266,7 +266,7 @@
       "title": "vykdytojo teisės neperkeliamos į kito vykdytojo darbą",
       "fullTitle": "Teisių atskyrimas vykdytojo teisės neperkeliamos į kito vykdytojo darbą",
       "file": "candidate/test/authorization.test.js",
-      "duration": 10,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -275,7 +275,7 @@
       "title": "arbitras negauna teisių spręsti svetimo ginčo",
       "fullTitle": "Teisių atskyrimas arbitras negauna teisių spręsti svetimo ginčo",
       "file": "candidate/test/authorization.test.js",
-      "duration": 11,
+      "duration": 15,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -284,7 +284,7 @@
       "title": "sutarties diegėjas neturi išskirtinių teisių kitų užsakovų darbams",
       "fullTitle": "Teisių atskyrimas sutarties diegėjas neturi išskirtinių teisių kitų užsakovų darbams",
       "file": "candidate/test/authorization.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -293,7 +293,7 @@
       "title": "grąžina nepriimto užsakymo įmoką užsakovui",
       "fullTitle": "Atšaukimas ir grąžinimas grąžina nepriimto užsakymo įmoką užsakovui",
       "file": "candidate/test/cancellation.test.js",
-      "duration": 4,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -302,7 +302,7 @@
       "title": "neleidžia atšaukti jau priimto užsakymo",
       "fullTitle": "Atšaukimas ir grąžinimas neleidžia atšaukti jau priimto užsakymo",
       "file": "candidate/test/cancellation.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -320,7 +320,7 @@
       "title": "negrąžina lėšų kol darbo terminas dar galioja",
       "fullTitle": "Atšaukimas ir grąžinimas negrąžina lėšų kol darbo terminas dar galioja",
       "file": "candidate/test/cancellation.test.js",
-      "duration": 6,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -329,7 +329,7 @@
       "title": "leidžia priimti darbą paskutinę termino sekundę",
       "fullTitle": "Terminų ribos leidžia priimti darbą paskutinę termino sekundę",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 2,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -338,7 +338,7 @@
       "title": "neleidžia priimti darbo po termino",
       "fullTitle": "Terminų ribos neleidžia priimti darbo po termino",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -347,7 +347,7 @@
       "title": "leidžia pateikti darbą paskutinę termino sekundę",
       "fullTitle": "Terminų ribos leidžia pateikti darbą paskutinę termino sekundę",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 3,
+      "duration": 4,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -356,7 +356,7 @@
       "title": "atmeta pavėluotą darbą nepakeisdamas įmokos",
       "fullTitle": "Terminų ribos atmeta pavėluotą darbą nepakeisdamas įmokos",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 6,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -365,7 +365,7 @@
       "title": "leidžia vykdytojui gauti atlygį tik pasibaigus peržiūrai",
       "fullTitle": "Terminų ribos leidžia vykdytojui gauti atlygį tik pasibaigus peržiūrai",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 8,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -383,7 +383,7 @@
       "title": "neleidžia pradėti ginčo pasibaigus peržiūrai",
       "fullTitle": "Terminų ribos neleidžia pradėti ginčo pasibaigus peržiūrai",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -392,7 +392,7 @@
       "title": "priima tikro diegimo kodą, ABI ir kvitą",
       "fullTitle": "Diegimo duomenų patikra priima tikro diegimo kodą, ABI ir kvitą",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 2,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -401,7 +401,7 @@
       "title": "atmeta netinkamą grandinę ir sutarties pavadinimą",
       "fullTitle": "Diegimo duomenų patikra atmeta netinkamą grandinę ir sutarties pavadinimą",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 2,
+      "duration": 1,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -437,7 +437,7 @@
       "title": "atmeta pakeistą šaltinio maišą",
       "fullTitle": "Diegimo duomenų patikra atmeta pakeistą šaltinio maišą",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 1,
+      "duration": 2,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -446,7 +446,7 @@
       "title": "atmeta nežinomą diegimo transakciją",
       "fullTitle": "Diegimo duomenų patikra atmeta nežinomą diegimo transakciją",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 1,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -455,7 +455,7 @@
       "title": "atmeta pakeistą diegimo bloką",
       "fullTitle": "Diegimo duomenų patikra atmeta pakeistą diegimo bloką",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 3,
+      "duration": 4,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -464,7 +464,7 @@
       "title": "atmeta grandinėje pakeistą kodą",
       "fullTitle": "Diegimo duomenų patikra atmeta grandinėje pakeistą kodą",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 1,
+      "duration": 2,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -473,7 +473,34 @@
       "title": "po mazgo perkūrimo reikalauja naujo diegimo",
       "fullTitle": "Diegimo duomenų patikra po mazgo perkūrimo reikalauja naujo diegimo",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 5,
+      "duration": 8,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "demonstracija neperrašo išsaugotų vietinių diegimo duomenų",
+      "fullTitle": "Diegimo duomenų išsaugojimas demonstracija neperrašo išsaugotų vietinių diegimo duomenų",
+      "file": "candidate/test/deployment-tools.test.js",
+      "duration": 26,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "išsaugo diegimo duomenis tik nurodytame kataloge",
+      "fullTitle": "Diegimo duomenų išsaugojimas išsaugo diegimo duomenis tik nurodytame kataloge",
+      "file": "candidate/test/deployment-tools.test.js",
+      "duration": 11,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "ne Git kopijoje versiją pažymi kaip nežinomą",
+      "fullTitle": "Diegimo duomenų išsaugojimas ne Git kopijoje versiją pažymi kaip nežinomą",
+      "file": "candidate/test/deployment-tools.test.js",
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -482,7 +509,7 @@
       "title": "leidžia vykdytojui pradėti ginčą ir išsaugo įmoką",
       "fullTitle": "Ginčų sprendimas leidžia vykdytojui pradėti ginčą ir išsaugo įmoką",
       "file": "candidate/test/disputes.test.js",
-      "duration": 4,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -491,7 +518,7 @@
       "title": "padalija įmoką pagal arbitro sprendimą",
       "fullTitle": "Ginčų sprendimas padalija įmoką pagal arbitro sprendimą",
       "file": "candidate/test/disputes.test.js",
-      "duration": 7,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -500,7 +527,7 @@
       "title": "neleidžia paskirstyti daugiau nei saugoma įmoka",
       "fullTitle": "Ginčų sprendimas neleidžia paskirstyti daugiau nei saugoma įmoka",
       "file": "candidate/test/disputes.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -509,7 +536,7 @@
       "title": "užbaigto ginčo lėšos nepaskirstomos pakartotinai",
       "fullTitle": "Ginčų sprendimas užbaigto ginčo lėšos nepaskirstomos pakartotinai",
       "file": "candidate/test/disputes.test.js",
-      "duration": 8,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -518,7 +545,7 @@
       "title": "priverstinis pervedimas nesukuria darbo ar teisės atsiimti perteklių",
       "fullTitle": "Papildomas ETH be darbo priverstinis pervedimas nesukuria darbo ar teisės atsiimti perteklių",
       "file": "candidate/test/forced-ether.test.js",
-      "duration": 10,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -527,7 +554,7 @@
       "title": "ETH perteklius nepakeičia esamų darbų apskaitos ir teisėtų išmokų",
       "fullTitle": "Papildomas ETH be darbo ETH perteklius nepakeičia esamų darbų apskaitos ir teisėtų išmokų",
       "file": "candidate/test/forced-ether.test.js",
-      "duration": 11,
+      "duration": 14,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -536,7 +563,7 @@
       "title": "atmeta nulinę įmoką nepakeisdamas esamų darbų",
       "fullTitle": "Įvesties ribos atmeta nulinę įmoką nepakeisdamas esamų darbų",
       "file": "candidate/test/inputs.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -545,7 +572,7 @@
       "title": "priima vieno wei įmoką be apvalinimo",
       "fullTitle": "Įvesties ribos priima vieno wei įmoką be apvalinimo",
       "file": "candidate/test/inputs.test.js",
-      "duration": 2,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -554,7 +581,7 @@
       "title": "atmeta tuščią pavadinimą",
       "fullTitle": "Įvesties ribos atmeta tuščią pavadinimą",
       "file": "candidate/test/inputs.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -563,7 +590,7 @@
       "title": "priima tiksliai 120 UTF-8 baitų pavadinimą",
       "fullTitle": "Įvesties ribos priima tiksliai 120 UTF-8 baitų pavadinimą",
       "file": "candidate/test/inputs.test.js",
-      "duration": 4,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -572,7 +599,7 @@
       "title": "atmeta per ilgą UTF-8 tekstą net kai simbolių mažiau nei 120",
       "fullTitle": "Įvesties ribos atmeta per ilgą UTF-8 tekstą net kai simbolių mažiau nei 120",
       "file": "candidate/test/inputs.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -581,7 +608,7 @@
       "title": "atmeta 121 vieno baito simbolį",
       "fullTitle": "Įvesties ribos atmeta 121 vieno baito simbolį",
       "file": "candidate/test/inputs.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -590,7 +617,7 @@
       "title": "nepriima termino, lygaus sukūrimo bloko laikui",
       "fullTitle": "Įvesties ribos nepriima termino, lygaus sukūrimo bloko laikui",
       "file": "candidate/test/inputs.test.js",
-      "duration": 2,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -599,7 +626,7 @@
       "title": "nepriima jau praėjusio termino",
       "fullTitle": "Įvesties ribos nepriima jau praėjusio termino",
       "file": "candidate/test/inputs.test.js",
-      "duration": 6,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -617,7 +644,7 @@
       "title": "atmeta ilgesnį nei 365 dienų terminą",
       "fullTitle": "Įvesties ribos atmeta ilgesnį nei 365 dienų terminą",
       "file": "candidate/test/inputs.test.js",
-      "duration": 4,
+      "duration": 2,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -626,7 +653,7 @@
       "title": "atmeta nulinį ir ilgesnį nei 30 dienų peržiūros laiką",
       "fullTitle": "Įvesties ribos atmeta nulinį ir ilgesnį nei 30 dienų peržiūros laiką",
       "file": "candidate/test/inputs.test.js",
-      "duration": 11,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -635,7 +662,7 @@
       "title": "priima abi peržiūros laikotarpio ribas",
       "fullTitle": "Įvesties ribos priima abi peržiūros laikotarpio ribas",
       "file": "candidate/test/inputs.test.js",
-      "duration": 2,
+      "duration": 4,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -644,7 +671,7 @@
       "title": "nepriima nulinės darbo maišos",
       "fullTitle": "Įvesties ribos nepriima nulinės darbo maišos",
       "file": "candidate/test/inputs.test.js",
-      "duration": 6,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -653,7 +680,7 @@
       "title": "neegzistuojantys darbai nesukuria numatytųjų teisių ar likučių",
       "fullTitle": "Įvesties ribos neegzistuojantys darbai nesukuria numatytųjų teisių ar likučių",
       "file": "candidate/test/inputs.test.js",
-      "duration": 48,
+      "duration": 65,
       "currentRetry": 0,
       "speed": "medium",
       "err": {}
@@ -662,7 +689,7 @@
       "title": "išsaugo dalyvius, terminus ir visą įmoką",
       "fullTitle": "Paslaugos eiga išsaugo dalyvius, terminus ir visą įmoką",
       "file": "candidate/test/lifecycle.test.js",
-      "duration": 7,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -671,7 +698,7 @@
       "title": "patvirtina darbą ir perveda tik atsiimant lėšas",
       "fullTitle": "Paslaugos eiga patvirtina darbą ir perveda tik atsiimant lėšas",
       "file": "candidate/test/lifecycle.test.js",
-      "duration": 8,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -680,7 +707,7 @@
       "title": "neišmoka to paties atlygio du kartus",
       "fullTitle": "Paslaugos eiga neišmoka to paties atlygio du kartus",
       "file": "candidate/test/lifecycle.test.js",
-      "duration": 8,
+      "duration": 10,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -689,7 +716,7 @@
       "title": "atskirai saugo kelių užsakymų lėšas",
       "fullTitle": "Paslaugos eiga atskirai saugo kelių užsakymų lėšas",
       "file": "candidate/test/lifecycle.test.js",
-      "duration": 4,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -734,16 +761,16 @@
       "title": "grąžina 50 įrašų ir trumpesnį paskutinį puslapį be praleidimų",
       "fullTitle": "Darbų skaitymas puslapiais grąžina 50 įrašų ir trumpesnį paskutinį puslapį be praleidimų",
       "file": "candidate/test/pagination.test.js",
-      "duration": 69,
+      "duration": 96,
       "currentRetry": 0,
-      "speed": "medium",
+      "speed": "slow",
       "err": {}
     },
     {
       "title": "rodo dabartinę būseną ir pateikto darbo maišą",
       "fullTitle": "Darbų skaitymas puslapiais rodo dabartinę būseną ir pateikto darbo maišą",
       "file": "candidate/test/pagination.test.js",
-      "duration": 4,
+      "duration": 5,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -752,7 +779,7 @@
       "title": "leidžia viešai skaityti nekeičiant darbo ar apskaitos",
       "fullTitle": "Darbų skaitymas puslapiais leidžia viešai skaityti nekeičiant darbo ar apskaitos",
       "file": "candidate/test/pagination.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -761,7 +788,7 @@
       "title": "reikalauja skirtingų nenulinių dalyvių adresų",
       "fullTitle": "Dalyvių teisės reikalauja skirtingų nenulinių dalyvių adresų",
       "file": "candidate/test/permissions.test.js",
-      "duration": 5,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -770,7 +797,7 @@
       "title": "pašalinis asmuo negali priimti darbo",
       "fullTitle": "Dalyvių teisės pašalinis asmuo negali priimti darbo",
       "file": "candidate/test/permissions.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -779,7 +806,7 @@
       "title": "pašalinis asmuo negali pateikti darbo",
       "fullTitle": "Dalyvių teisės pašalinis asmuo negali pateikti darbo",
       "file": "candidate/test/permissions.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -788,7 +815,7 @@
       "title": "pašalinis asmuo negali patvirtinti atlygio",
       "fullTitle": "Dalyvių teisės pašalinis asmuo negali patvirtinti atlygio",
       "file": "candidate/test/permissions.test.js",
-      "duration": 6,
+      "duration": 10,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -797,7 +824,7 @@
       "title": "ginčą gali išspręsti tik paskirtas arbitras",
       "fullTitle": "Dalyvių teisės ginčą gali išspręsti tik paskirtas arbitras",
       "file": "candidate/test/permissions.test.js",
-      "duration": 16,
+      "duration": 20,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -806,7 +833,7 @@
       "title": "pašalinis asmuo negali atsiimti kito dalyvio atlygio",
       "fullTitle": "Dalyvių teisės pašalinis asmuo negali atsiimti kito dalyvio atlygio",
       "file": "candidate/test/permissions.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -824,7 +851,7 @@
       "title": "grąžina priimto darbo įmoką nelaukiant darbo termino",
       "fullTitle": "Vykdytojo grąžinimas grąžina priimto darbo įmoką nelaukiant darbo termino",
       "file": "candidate/test/refunds.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -833,7 +860,7 @@
       "title": "leidžia grąžinti įmoką po pateikimo ir ginčo metu",
       "fullTitle": "Vykdytojo grąžinimas leidžia grąžinti įmoką po pateikimo ir ginčo metu",
       "file": "candidate/test/refunds.test.js",
-      "duration": 18,
+      "duration": 26,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -842,7 +869,7 @@
       "title": "leidžia grąžinti įmoką ir pasibaigus terminams",
       "fullTitle": "Vykdytojo grąžinimas leidžia grąžinti įmoką ir pasibaigus terminams",
       "file": "candidate/test/refunds.test.js",
-      "duration": 5,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -851,7 +878,7 @@
       "title": "grąžinimą gali inicijuoti tik to darbo vykdytojas",
       "fullTitle": "Vykdytojo grąžinimas grąžinimą gali inicijuoti tik to darbo vykdytojas",
       "file": "candidate/test/refunds.test.js",
-      "duration": 11,
+      "duration": 19,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -860,7 +887,7 @@
       "title": "būsena Completed nebeleidžia grąžinti įmokos",
       "fullTitle": "Vykdytojo grąžinimas būsena Completed nebeleidžia grąžinti įmokos",
       "file": "candidate/test/refunds.test.js",
-      "duration": 6,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -869,7 +896,7 @@
       "title": "būsena Cancelled nebeleidžia grąžinti įmokos",
       "fullTitle": "Vykdytojo grąžinimas būsena Cancelled nebeleidžia grąžinti įmokos",
       "file": "candidate/test/refunds.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -878,7 +905,7 @@
       "title": "būsena Resolved nebeleidžia grąžinti įmokos",
       "fullTitle": "Vykdytojo grąžinimas būsena Resolved nebeleidžia grąžinti įmokos",
       "file": "candidate/test/refunds.test.js",
-      "duration": 7,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -887,7 +914,7 @@
       "title": "po grąžinimo arbitras ir vykdytojas nebegali perskirstyti įmokos",
       "fullTitle": "Vykdytojo grąžinimas po grąžinimo arbitras ir vykdytojas nebegali perskirstyti įmokos",
       "file": "candidate/test/refunds.test.js",
-      "duration": 8,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -896,7 +923,7 @@
       "title": "nepaliečia kito to paties vykdytojo darbo",
       "fullTitle": "Vykdytojo grąžinimas nepaliečia kito to paties vykdytojo darbo",
       "file": "candidate/test/refunds.test.js",
-      "duration": 7,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -905,7 +932,7 @@
       "title": "atmetus ETH išsaugo gavėjo kreditą ir visą apskaitą",
       "fullTitle": "Lėšų gavėjo elgsena atmetus ETH išsaugo gavėjo kreditą ir visą apskaitą",
       "file": "candidate/test/security.test.js",
-      "duration": 9,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -914,7 +941,7 @@
       "title": "gavėjo atsisakymas neužblokuoja kitų mokėjimų ar pakartotinio bandymo",
       "fullTitle": "Lėšų gavėjo elgsena gavėjo atsisakymas neužblokuoja kitų mokėjimų ar pakartotinio bandymo",
       "file": "candidate/test/security.test.js",
-      "duration": 12,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -923,7 +950,7 @@
       "title": "pakartotinis atsiėmimas atgalinio kvietimo metu neišmoka lėšų antrą kartą",
       "fullTitle": "Lėšų gavėjo elgsena pakartotinis atsiėmimas atgalinio kvietimo metu neišmoka lėšų antrą kartą",
       "file": "candidate/test/security.test.js",
-      "duration": 12,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -932,7 +959,7 @@
       "title": "gavėjui perdavus pakartotinio kvietimo klaidą grąžina visą kreditą",
       "fullTitle": "Lėšų gavėjo elgsena gavėjui perdavus pakartotinio kvietimo klaidą grąžina visą kreditą",
       "file": "candidate/test/security.test.js",
-      "duration": 13,
+      "duration": 16,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -950,7 +977,7 @@
       "title": "atsiėmimo metu priskirtas naujas kreditas išlieka kitam atsiėmimui",
       "fullTitle": "Lėšų gavėjo elgsena atsiėmimo metu priskirtas naujas kreditas išlieka kitam atsiėmimui",
       "file": "candidate/test/security.test.js",
-      "duration": 8,
+      "duration": 10,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -959,7 +986,7 @@
       "title": "teisėtas atgalinis patvirtinimas išsaugo kito gavėjo mokėjimą",
       "fullTitle": "Lėšų gavėjo elgsena teisėtas atgalinis patvirtinimas išsaugo kito gavėjo mokėjimą",
       "file": "candidate/test/security.test.js",
-      "duration": 8,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -968,7 +995,7 @@
       "title": "atmeta įmoką, viršijančią 96 bitų ribą",
       "fullTitle": "Saugomų laukų ribos atmeta įmoką, viršijančią 96 bitų ribą",
       "file": "candidate/test/storage.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -977,7 +1004,7 @@
       "title": "išsaugo ir išmoka didžiausią leistiną įmoką",
       "fullTitle": "Saugomų laukų ribos išsaugo ir išmoka didžiausią leistiną įmoką",
       "file": "candidate/test/storage.test.js",
-      "duration": 4,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -986,7 +1013,16 @@
       "title": "išsaugo visus terminus ir būsenas tiksliomis reikšmėmis",
       "fullTitle": "Saugomų laukų ribos išsaugo visus terminus ir būsenas tiksliomis reikšmėmis",
       "file": "candidate/test/storage.test.js",
-      "duration": 3,
+      "duration": 6,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "createJob užpildo 4 iš 6 darbo saugyklos lizdų",
+      "fullTitle": "Saugomų laukų ribos createJob užpildo 4 iš 6 darbo saugyklos lizdų",
+      "file": "candidate/test/storage.test.js",
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -995,7 +1031,7 @@
       "title": "neleidžia priimti darbo antrą kartą",
       "fullTitle": "Veiksmų tvarka neleidžia priimti darbo antrą kartą",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1004,7 +1040,7 @@
       "title": "neleidžia pateikti darbo prieš priėmimą",
       "fullTitle": "Veiksmų tvarka neleidžia pateikti darbo prieš priėmimą",
       "file": "candidate/test/transitions.test.js",
-      "duration": 4,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1013,7 +1049,7 @@
       "title": "neleidžia pakeisti jau pateikto darbo maišos",
       "fullTitle": "Veiksmų tvarka neleidžia pakeisti jau pateikto darbo maišos",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1022,7 +1058,7 @@
       "title": "neleidžia patvirtinti dar nepateikto rezultato",
       "fullTitle": "Veiksmų tvarka neleidžia patvirtinti dar nepateikto rezultato",
       "file": "candidate/test/transitions.test.js",
-      "duration": 8,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1031,7 +1067,7 @@
       "title": "neleidžia pradėti ginčo prieš pateikiant rezultatą",
       "fullTitle": "Veiksmų tvarka neleidžia pradėti ginčo prieš pateikiant rezultatą",
       "file": "candidate/test/transitions.test.js",
-      "duration": 9,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1040,7 +1076,7 @@
       "title": "neleidžia arbitrui skirstyti neginčijamo darbo lėšų",
       "fullTitle": "Veiksmų tvarka neleidžia arbitrui skirstyti neginčijamo darbo lėšų",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1049,7 +1085,7 @@
       "title": "neleidžia pareikalauti atlygio nepateikus rezultato",
       "fullTitle": "Veiksmų tvarka neleidžia pareikalauti atlygio nepateikus rezultato",
       "file": "candidate/test/transitions.test.js",
-      "duration": 4,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1058,7 +1094,7 @@
       "title": "nepriimto darbo grąžinimui reikia atšaukimo",
       "fullTitle": "Veiksmų tvarka nepriimto darbo grąžinimui reikia atšaukimo",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1067,36 +1103,36 @@
       "title": "neleidžia grąžinti įmokos kaip pavėluotos po savalaikio pateikimo",
       "fullTitle": "Veiksmų tvarka neleidžia grąžinti įmokos kaip pavėluotos po savalaikio pateikimo",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
     },
     {
-      "title": "būsena Completed nebeleidžia keisti darbo ar perskirstyti įmokos",
-      "fullTitle": "Veiksmų tvarka būsena Completed nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "title": "būsena Uzbaigtas nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "fullTitle": "Veiksmų tvarka būsena Uzbaigtas nebeleidžia keisti darbo ar perskirstyti įmokos",
       "file": "candidate/test/transitions.test.js",
-      "duration": 27,
+      "duration": 48,
       "currentRetry": 0,
-      "speed": "fast",
+      "speed": "medium",
       "err": {}
     },
     {
-      "title": "būsena Cancelled nebeleidžia keisti darbo ar perskirstyti įmokos",
-      "fullTitle": "Veiksmų tvarka būsena Cancelled nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "title": "būsena Atsauktas nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "fullTitle": "Veiksmų tvarka būsena Atsauktas nebeleidžia keisti darbo ar perskirstyti įmokos",
       "file": "candidate/test/transitions.test.js",
-      "duration": 26,
+      "duration": 44,
       "currentRetry": 0,
-      "speed": "fast",
+      "speed": "medium",
       "err": {}
     },
     {
-      "title": "būsena Resolved nebeleidžia keisti darbo ar perskirstyti įmokos",
-      "fullTitle": "Veiksmų tvarka būsena Resolved nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "title": "būsena Issprestas nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "fullTitle": "Veiksmų tvarka būsena Issprestas nebeleidžia keisti darbo ar perskirstyti įmokos",
       "file": "candidate/test/transitions.test.js",
-      "duration": 26,
+      "duration": 49,
       "currentRetry": 0,
-      "speed": "fast",
+      "speed": "medium",
       "err": {}
     }
   ],
@@ -1107,7 +1143,7 @@
       "title": "atsiėmimai nepaliečia kito darbo įmokos",
       "fullTitle": "Kelių darbų apskaita atsiėmimai nepaliečia kito darbo įmokos",
       "file": "candidate/test/accounting.test.js",
-      "duration": 23,
+      "duration": 31,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1116,7 +1152,7 @@
       "title": "sudeda to paties adreso grąžą ir kito darbo atlygį",
       "fullTitle": "Kelių darbų apskaita sudeda to paties adreso grąžą ir kito darbo atlygį",
       "file": "candidate/test/accounting.test.js",
-      "duration": 11,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1125,7 +1161,7 @@
       "title": "arbitras gali skirti visą vieno wei įmoką bet kuriai šaliai",
       "fullTitle": "Kelių darbų apskaita arbitras gali skirti visą vieno wei įmoką bet kuriai šaliai",
       "file": "candidate/test/accounting.test.js",
-      "duration": 11,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1134,7 +1170,7 @@
       "title": "atskirai išmoka pavėluoto darbo grąžą ir neperžiūrėto darbo atlygį",
       "fullTitle": "Kelių darbų apskaita atskirai išmoka pavėluoto darbo grąžą ir neperžiūrėto darbo atlygį",
       "file": "candidate/test/accounting.test.js",
-      "duration": 10,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1143,7 +1179,7 @@
       "title": "atmeta tiesioginį ETH siuntimą be darbo sukūrimo",
       "fullTitle": "Kelių darbų apskaita atmeta tiesioginį ETH siuntimą be darbo sukūrimo",
       "file": "candidate/test/accounting.test.js",
-      "duration": 7,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1152,7 +1188,7 @@
       "title": "bendras vykdytojas vienu atsiėmimu gauna skirtingų užsakovų mokėjimus",
       "fullTitle": "Kelių darbų apskaita bendras vykdytojas vienu atsiėmimu gauna skirtingų užsakovų mokėjimus",
       "file": "candidate/test/accounting.test.js",
-      "duration": 10,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1161,7 +1197,7 @@
       "title": "leidžia arbitrui priimti sprendimą paskutinę termino sekundę",
       "fullTitle": "Arbitro neveikimas leidžia arbitrui priimti sprendimą paskutinę termino sekundę",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1170,7 +1206,7 @@
       "title": "neleidžia taikyti neveikimo taisyklės paskutinę termino sekundę",
       "fullTitle": "Arbitro neveikimas neleidžia taikyti neveikimo taisyklės paskutinę termino sekundę",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 9,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1179,25 +1215,25 @@
       "title": "atmeta pavėluotą arbitro sprendimą nepakeisdamas apskaitos",
       "fullTitle": "Arbitro neveikimas atmeta pavėluotą arbitro sprendimą nepakeisdamas apskaitos",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 8,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
     },
     {
-      "title": "leidžia darbo šaliai client užbaigti ginčą iškart po termino",
-      "fullTitle": "Arbitro neveikimas leidžia darbo šaliai client užbaigti ginčą iškart po termino",
+      "title": "leidžia darbo šaliai uzsakovas užbaigti ginčą iškart po termino",
+      "fullTitle": "Arbitro neveikimas leidžia darbo šaliai uzsakovas užbaigti ginčą iškart po termino",
+      "file": "candidate/test/arbitration-timeout.test.js",
+      "duration": 7,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "leidžia darbo šaliai vykdytojas užbaigti ginčą iškart po termino",
+      "fullTitle": "Arbitro neveikimas leidžia darbo šaliai vykdytojas užbaigti ginčą iškart po termino",
       "file": "candidate/test/arbitration-timeout.test.js",
       "duration": 6,
-      "currentRetry": 0,
-      "speed": "fast",
-      "err": {}
-    },
-    {
-      "title": "leidžia darbo šaliai freelancer užbaigti ginčą iškart po termino",
-      "fullTitle": "Arbitro neveikimas leidžia darbo šaliai freelancer užbaigti ginčą iškart po termino",
-      "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 4,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1215,7 +1251,7 @@
       "title": "išsaugo visą 100 wei įmoką ją dalydamas ir išmokėdamas",
       "fullTitle": "Arbitro neveikimas išsaugo visą 100 wei įmoką ją dalydamas ir išmokėdamas",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1224,7 +1260,7 @@
       "title": "išsaugo visą 101 wei įmoką ją dalydamas ir išmokėdamas",
       "fullTitle": "Arbitro neveikimas išsaugo visą 101 wei įmoką ją dalydamas ir išmokėdamas",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1233,7 +1269,7 @@
       "title": "neleidžia pašaliniam asmeniui ar arbitrui iškviesti neveikimo taisyklės",
       "fullTitle": "Arbitro neveikimas neleidžia pašaliniam asmeniui ar arbitrui iškviesti neveikimo taisyklės",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 10,
+      "duration": 15,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1242,9 +1278,9 @@
       "title": "neleidžia pakartotinai tęsti ar išmokėti užbaigto ginčo",
       "fullTitle": "Arbitro neveikimas neleidžia pakartotinai tęsti ar išmokėti užbaigto ginčo",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 32,
+      "duration": 43,
       "currentRetry": 0,
-      "speed": "fast",
+      "speed": "medium",
       "err": {}
     },
     {
@@ -1260,7 +1296,7 @@
       "title": "atmeta neegzistuojantį ginčą",
       "fullTitle": "Arbitro neveikimas atmeta neegzistuojantį ginčą",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 0,
+      "duration": 1,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1269,7 +1305,7 @@
       "title": "nepritaiko neveikimo taisyklės būsenai Funded",
       "fullTitle": "Arbitro neveikimas nepritaiko neveikimo taisyklės būsenai Funded",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1278,7 +1314,7 @@
       "title": "nepritaiko neveikimo taisyklės būsenai Completed",
       "fullTitle": "Arbitro neveikimas nepritaiko neveikimo taisyklės būsenai Completed",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 6,
+      "duration": 10,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1287,7 +1323,7 @@
       "title": "nepritaiko neveikimo taisyklės būsenai Cancelled",
       "fullTitle": "Arbitro neveikimas nepritaiko neveikimo taisyklės būsenai Cancelled",
       "file": "candidate/test/arbitration-timeout.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1296,7 +1332,7 @@
       "title": "užsakovas ir arbitras negali priimti darbo už vykdytoją",
       "fullTitle": "Teisių atskyrimas užsakovas ir arbitras negali priimti darbo už vykdytoją",
       "file": "candidate/test/authorization.test.js",
-      "duration": 7,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1305,7 +1341,7 @@
       "title": "užsakovas ir arbitras negali pateikti rezultato",
       "fullTitle": "Teisių atskyrimas užsakovas ir arbitras negali pateikti rezultato",
       "file": "candidate/test/authorization.test.js",
-      "duration": 9,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1314,7 +1350,7 @@
       "title": "vykdytojas ir arbitras negali patvirtinti atlygio",
       "fullTitle": "Teisių atskyrimas vykdytojas ir arbitras negali patvirtinti atlygio",
       "file": "candidate/test/authorization.test.js",
-      "duration": 11,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1323,7 +1359,7 @@
       "title": "nepriimtą darbą atšaukia tik užsakovas",
       "fullTitle": "Teisių atskyrimas nepriimtą darbą atšaukia tik užsakovas",
       "file": "candidate/test/authorization.test.js",
-      "duration": 10,
+      "duration": 14,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1332,7 +1368,7 @@
       "title": "pavėluoto darbo grąžinimo negali inicijuoti kiti dalyviai",
       "fullTitle": "Teisių atskyrimas pavėluoto darbo grąžinimo negali inicijuoti kiti dalyviai",
       "file": "candidate/test/authorization.test.js",
-      "duration": 11,
+      "duration": 14,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1341,7 +1377,7 @@
       "title": "pasibaigusia peržiūra pasinaudoja tik paskirtas vykdytojas",
       "fullTitle": "Teisių atskyrimas pasibaigusia peržiūra pasinaudoja tik paskirtas vykdytojas",
       "file": "candidate/test/authorization.test.js",
-      "duration": 11,
+      "duration": 15,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1350,7 +1386,7 @@
       "title": "arbitras ir pašalinis adresas negali sukelti ginčo",
       "fullTitle": "Teisių atskyrimas arbitras ir pašalinis adresas negali sukelti ginčo",
       "file": "candidate/test/authorization.test.js",
-      "duration": 8,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1359,7 +1395,7 @@
       "title": "vykdytojo teisės neperkeliamos į kito vykdytojo darbą",
       "fullTitle": "Teisių atskyrimas vykdytojo teisės neperkeliamos į kito vykdytojo darbą",
       "file": "candidate/test/authorization.test.js",
-      "duration": 10,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1368,7 +1404,7 @@
       "title": "arbitras negauna teisių spręsti svetimo ginčo",
       "fullTitle": "Teisių atskyrimas arbitras negauna teisių spręsti svetimo ginčo",
       "file": "candidate/test/authorization.test.js",
-      "duration": 11,
+      "duration": 15,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1377,7 +1413,7 @@
       "title": "sutarties diegėjas neturi išskirtinių teisių kitų užsakovų darbams",
       "fullTitle": "Teisių atskyrimas sutarties diegėjas neturi išskirtinių teisių kitų užsakovų darbams",
       "file": "candidate/test/authorization.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1386,7 +1422,7 @@
       "title": "grąžina nepriimto užsakymo įmoką užsakovui",
       "fullTitle": "Atšaukimas ir grąžinimas grąžina nepriimto užsakymo įmoką užsakovui",
       "file": "candidate/test/cancellation.test.js",
-      "duration": 4,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1395,7 +1431,7 @@
       "title": "neleidžia atšaukti jau priimto užsakymo",
       "fullTitle": "Atšaukimas ir grąžinimas neleidžia atšaukti jau priimto užsakymo",
       "file": "candidate/test/cancellation.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1413,7 +1449,7 @@
       "title": "negrąžina lėšų kol darbo terminas dar galioja",
       "fullTitle": "Atšaukimas ir grąžinimas negrąžina lėšų kol darbo terminas dar galioja",
       "file": "candidate/test/cancellation.test.js",
-      "duration": 6,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1422,7 +1458,7 @@
       "title": "leidžia priimti darbą paskutinę termino sekundę",
       "fullTitle": "Terminų ribos leidžia priimti darbą paskutinę termino sekundę",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 2,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1431,7 +1467,7 @@
       "title": "neleidžia priimti darbo po termino",
       "fullTitle": "Terminų ribos neleidžia priimti darbo po termino",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1440,7 +1476,7 @@
       "title": "leidžia pateikti darbą paskutinę termino sekundę",
       "fullTitle": "Terminų ribos leidžia pateikti darbą paskutinę termino sekundę",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 3,
+      "duration": 4,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1449,7 +1485,7 @@
       "title": "atmeta pavėluotą darbą nepakeisdamas įmokos",
       "fullTitle": "Terminų ribos atmeta pavėluotą darbą nepakeisdamas įmokos",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 6,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1458,7 +1494,7 @@
       "title": "leidžia vykdytojui gauti atlygį tik pasibaigus peržiūrai",
       "fullTitle": "Terminų ribos leidžia vykdytojui gauti atlygį tik pasibaigus peržiūrai",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 8,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1476,7 +1512,7 @@
       "title": "neleidžia pradėti ginčo pasibaigus peržiūrai",
       "fullTitle": "Terminų ribos neleidžia pradėti ginčo pasibaigus peržiūrai",
       "file": "candidate/test/deadlines.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1485,7 +1521,7 @@
       "title": "priima tikro diegimo kodą, ABI ir kvitą",
       "fullTitle": "Diegimo duomenų patikra priima tikro diegimo kodą, ABI ir kvitą",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 2,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1494,7 +1530,7 @@
       "title": "atmeta netinkamą grandinę ir sutarties pavadinimą",
       "fullTitle": "Diegimo duomenų patikra atmeta netinkamą grandinę ir sutarties pavadinimą",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 2,
+      "duration": 1,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1530,7 +1566,7 @@
       "title": "atmeta pakeistą šaltinio maišą",
       "fullTitle": "Diegimo duomenų patikra atmeta pakeistą šaltinio maišą",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 1,
+      "duration": 2,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1539,7 +1575,7 @@
       "title": "atmeta nežinomą diegimo transakciją",
       "fullTitle": "Diegimo duomenų patikra atmeta nežinomą diegimo transakciją",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 1,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1548,7 +1584,7 @@
       "title": "atmeta pakeistą diegimo bloką",
       "fullTitle": "Diegimo duomenų patikra atmeta pakeistą diegimo bloką",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 3,
+      "duration": 4,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1557,7 +1593,7 @@
       "title": "atmeta grandinėje pakeistą kodą",
       "fullTitle": "Diegimo duomenų patikra atmeta grandinėje pakeistą kodą",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 1,
+      "duration": 2,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1566,7 +1602,34 @@
       "title": "po mazgo perkūrimo reikalauja naujo diegimo",
       "fullTitle": "Diegimo duomenų patikra po mazgo perkūrimo reikalauja naujo diegimo",
       "file": "candidate/test/deployment-tools.test.js",
-      "duration": 5,
+      "duration": 8,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "demonstracija neperrašo išsaugotų vietinių diegimo duomenų",
+      "fullTitle": "Diegimo duomenų išsaugojimas demonstracija neperrašo išsaugotų vietinių diegimo duomenų",
+      "file": "candidate/test/deployment-tools.test.js",
+      "duration": 26,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "išsaugo diegimo duomenis tik nurodytame kataloge",
+      "fullTitle": "Diegimo duomenų išsaugojimas išsaugo diegimo duomenis tik nurodytame kataloge",
+      "file": "candidate/test/deployment-tools.test.js",
+      "duration": 11,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "ne Git kopijoje versiją pažymi kaip nežinomą",
+      "fullTitle": "Diegimo duomenų išsaugojimas ne Git kopijoje versiją pažymi kaip nežinomą",
+      "file": "candidate/test/deployment-tools.test.js",
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1575,7 +1638,7 @@
       "title": "leidžia vykdytojui pradėti ginčą ir išsaugo įmoką",
       "fullTitle": "Ginčų sprendimas leidžia vykdytojui pradėti ginčą ir išsaugo įmoką",
       "file": "candidate/test/disputes.test.js",
-      "duration": 4,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1584,7 +1647,7 @@
       "title": "padalija įmoką pagal arbitro sprendimą",
       "fullTitle": "Ginčų sprendimas padalija įmoką pagal arbitro sprendimą",
       "file": "candidate/test/disputes.test.js",
-      "duration": 7,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1593,7 +1656,7 @@
       "title": "neleidžia paskirstyti daugiau nei saugoma įmoka",
       "fullTitle": "Ginčų sprendimas neleidžia paskirstyti daugiau nei saugoma įmoka",
       "file": "candidate/test/disputes.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1602,7 +1665,7 @@
       "title": "užbaigto ginčo lėšos nepaskirstomos pakartotinai",
       "fullTitle": "Ginčų sprendimas užbaigto ginčo lėšos nepaskirstomos pakartotinai",
       "file": "candidate/test/disputes.test.js",
-      "duration": 8,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1611,7 +1674,7 @@
       "title": "priverstinis pervedimas nesukuria darbo ar teisės atsiimti perteklių",
       "fullTitle": "Papildomas ETH be darbo priverstinis pervedimas nesukuria darbo ar teisės atsiimti perteklių",
       "file": "candidate/test/forced-ether.test.js",
-      "duration": 10,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1620,7 +1683,7 @@
       "title": "ETH perteklius nepakeičia esamų darbų apskaitos ir teisėtų išmokų",
       "fullTitle": "Papildomas ETH be darbo ETH perteklius nepakeičia esamų darbų apskaitos ir teisėtų išmokų",
       "file": "candidate/test/forced-ether.test.js",
-      "duration": 11,
+      "duration": 14,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1629,7 +1692,7 @@
       "title": "atmeta nulinę įmoką nepakeisdamas esamų darbų",
       "fullTitle": "Įvesties ribos atmeta nulinę įmoką nepakeisdamas esamų darbų",
       "file": "candidate/test/inputs.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1638,7 +1701,7 @@
       "title": "priima vieno wei įmoką be apvalinimo",
       "fullTitle": "Įvesties ribos priima vieno wei įmoką be apvalinimo",
       "file": "candidate/test/inputs.test.js",
-      "duration": 2,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1647,7 +1710,7 @@
       "title": "atmeta tuščią pavadinimą",
       "fullTitle": "Įvesties ribos atmeta tuščią pavadinimą",
       "file": "candidate/test/inputs.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1656,7 +1719,7 @@
       "title": "priima tiksliai 120 UTF-8 baitų pavadinimą",
       "fullTitle": "Įvesties ribos priima tiksliai 120 UTF-8 baitų pavadinimą",
       "file": "candidate/test/inputs.test.js",
-      "duration": 4,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1665,7 +1728,7 @@
       "title": "atmeta per ilgą UTF-8 tekstą net kai simbolių mažiau nei 120",
       "fullTitle": "Įvesties ribos atmeta per ilgą UTF-8 tekstą net kai simbolių mažiau nei 120",
       "file": "candidate/test/inputs.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1674,7 +1737,7 @@
       "title": "atmeta 121 vieno baito simbolį",
       "fullTitle": "Įvesties ribos atmeta 121 vieno baito simbolį",
       "file": "candidate/test/inputs.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1683,7 +1746,7 @@
       "title": "nepriima termino, lygaus sukūrimo bloko laikui",
       "fullTitle": "Įvesties ribos nepriima termino, lygaus sukūrimo bloko laikui",
       "file": "candidate/test/inputs.test.js",
-      "duration": 2,
+      "duration": 3,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1692,7 +1755,7 @@
       "title": "nepriima jau praėjusio termino",
       "fullTitle": "Įvesties ribos nepriima jau praėjusio termino",
       "file": "candidate/test/inputs.test.js",
-      "duration": 6,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1710,7 +1773,7 @@
       "title": "atmeta ilgesnį nei 365 dienų terminą",
       "fullTitle": "Įvesties ribos atmeta ilgesnį nei 365 dienų terminą",
       "file": "candidate/test/inputs.test.js",
-      "duration": 4,
+      "duration": 2,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1719,7 +1782,7 @@
       "title": "atmeta nulinį ir ilgesnį nei 30 dienų peržiūros laiką",
       "fullTitle": "Įvesties ribos atmeta nulinį ir ilgesnį nei 30 dienų peržiūros laiką",
       "file": "candidate/test/inputs.test.js",
-      "duration": 11,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1728,7 +1791,7 @@
       "title": "priima abi peržiūros laikotarpio ribas",
       "fullTitle": "Įvesties ribos priima abi peržiūros laikotarpio ribas",
       "file": "candidate/test/inputs.test.js",
-      "duration": 2,
+      "duration": 4,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1737,7 +1800,7 @@
       "title": "nepriima nulinės darbo maišos",
       "fullTitle": "Įvesties ribos nepriima nulinės darbo maišos",
       "file": "candidate/test/inputs.test.js",
-      "duration": 6,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1746,7 +1809,7 @@
       "title": "neegzistuojantys darbai nesukuria numatytųjų teisių ar likučių",
       "fullTitle": "Įvesties ribos neegzistuojantys darbai nesukuria numatytųjų teisių ar likučių",
       "file": "candidate/test/inputs.test.js",
-      "duration": 48,
+      "duration": 65,
       "currentRetry": 0,
       "speed": "medium",
       "err": {}
@@ -1755,7 +1818,7 @@
       "title": "išsaugo dalyvius, terminus ir visą įmoką",
       "fullTitle": "Paslaugos eiga išsaugo dalyvius, terminus ir visą įmoką",
       "file": "candidate/test/lifecycle.test.js",
-      "duration": 7,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1764,7 +1827,7 @@
       "title": "patvirtina darbą ir perveda tik atsiimant lėšas",
       "fullTitle": "Paslaugos eiga patvirtina darbą ir perveda tik atsiimant lėšas",
       "file": "candidate/test/lifecycle.test.js",
-      "duration": 8,
+      "duration": 12,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1773,7 +1836,7 @@
       "title": "neišmoka to paties atlygio du kartus",
       "fullTitle": "Paslaugos eiga neišmoka to paties atlygio du kartus",
       "file": "candidate/test/lifecycle.test.js",
-      "duration": 8,
+      "duration": 10,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1782,7 +1845,7 @@
       "title": "atskirai saugo kelių užsakymų lėšas",
       "fullTitle": "Paslaugos eiga atskirai saugo kelių užsakymų lėšas",
       "file": "candidate/test/lifecycle.test.js",
-      "duration": 4,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1827,16 +1890,16 @@
       "title": "grąžina 50 įrašų ir trumpesnį paskutinį puslapį be praleidimų",
       "fullTitle": "Darbų skaitymas puslapiais grąžina 50 įrašų ir trumpesnį paskutinį puslapį be praleidimų",
       "file": "candidate/test/pagination.test.js",
-      "duration": 69,
+      "duration": 96,
       "currentRetry": 0,
-      "speed": "medium",
+      "speed": "slow",
       "err": {}
     },
     {
       "title": "rodo dabartinę būseną ir pateikto darbo maišą",
       "fullTitle": "Darbų skaitymas puslapiais rodo dabartinę būseną ir pateikto darbo maišą",
       "file": "candidate/test/pagination.test.js",
-      "duration": 4,
+      "duration": 5,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1845,7 +1908,7 @@
       "title": "leidžia viešai skaityti nekeičiant darbo ar apskaitos",
       "fullTitle": "Darbų skaitymas puslapiais leidžia viešai skaityti nekeičiant darbo ar apskaitos",
       "file": "candidate/test/pagination.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1854,7 +1917,7 @@
       "title": "reikalauja skirtingų nenulinių dalyvių adresų",
       "fullTitle": "Dalyvių teisės reikalauja skirtingų nenulinių dalyvių adresų",
       "file": "candidate/test/permissions.test.js",
-      "duration": 5,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1863,7 +1926,7 @@
       "title": "pašalinis asmuo negali priimti darbo",
       "fullTitle": "Dalyvių teisės pašalinis asmuo negali priimti darbo",
       "file": "candidate/test/permissions.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1872,7 +1935,7 @@
       "title": "pašalinis asmuo negali pateikti darbo",
       "fullTitle": "Dalyvių teisės pašalinis asmuo negali pateikti darbo",
       "file": "candidate/test/permissions.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1881,7 +1944,7 @@
       "title": "pašalinis asmuo negali patvirtinti atlygio",
       "fullTitle": "Dalyvių teisės pašalinis asmuo negali patvirtinti atlygio",
       "file": "candidate/test/permissions.test.js",
-      "duration": 6,
+      "duration": 10,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1890,7 +1953,7 @@
       "title": "ginčą gali išspręsti tik paskirtas arbitras",
       "fullTitle": "Dalyvių teisės ginčą gali išspręsti tik paskirtas arbitras",
       "file": "candidate/test/permissions.test.js",
-      "duration": 16,
+      "duration": 20,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1899,7 +1962,7 @@
       "title": "pašalinis asmuo negali atsiimti kito dalyvio atlygio",
       "fullTitle": "Dalyvių teisės pašalinis asmuo negali atsiimti kito dalyvio atlygio",
       "file": "candidate/test/permissions.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1917,7 +1980,7 @@
       "title": "grąžina priimto darbo įmoką nelaukiant darbo termino",
       "fullTitle": "Vykdytojo grąžinimas grąžina priimto darbo įmoką nelaukiant darbo termino",
       "file": "candidate/test/refunds.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1926,7 +1989,7 @@
       "title": "leidžia grąžinti įmoką po pateikimo ir ginčo metu",
       "fullTitle": "Vykdytojo grąžinimas leidžia grąžinti įmoką po pateikimo ir ginčo metu",
       "file": "candidate/test/refunds.test.js",
-      "duration": 18,
+      "duration": 26,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1935,7 +1998,7 @@
       "title": "leidžia grąžinti įmoką ir pasibaigus terminams",
       "fullTitle": "Vykdytojo grąžinimas leidžia grąžinti įmoką ir pasibaigus terminams",
       "file": "candidate/test/refunds.test.js",
-      "duration": 5,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1944,7 +2007,7 @@
       "title": "grąžinimą gali inicijuoti tik to darbo vykdytojas",
       "fullTitle": "Vykdytojo grąžinimas grąžinimą gali inicijuoti tik to darbo vykdytojas",
       "file": "candidate/test/refunds.test.js",
-      "duration": 11,
+      "duration": 19,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1953,7 +2016,7 @@
       "title": "būsena Completed nebeleidžia grąžinti įmokos",
       "fullTitle": "Vykdytojo grąžinimas būsena Completed nebeleidžia grąžinti įmokos",
       "file": "candidate/test/refunds.test.js",
-      "duration": 6,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1962,7 +2025,7 @@
       "title": "būsena Cancelled nebeleidžia grąžinti įmokos",
       "fullTitle": "Vykdytojo grąžinimas būsena Cancelled nebeleidžia grąžinti įmokos",
       "file": "candidate/test/refunds.test.js",
-      "duration": 6,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1971,7 +2034,7 @@
       "title": "būsena Resolved nebeleidžia grąžinti įmokos",
       "fullTitle": "Vykdytojo grąžinimas būsena Resolved nebeleidžia grąžinti įmokos",
       "file": "candidate/test/refunds.test.js",
-      "duration": 7,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1980,7 +2043,7 @@
       "title": "po grąžinimo arbitras ir vykdytojas nebegali perskirstyti įmokos",
       "fullTitle": "Vykdytojo grąžinimas po grąžinimo arbitras ir vykdytojas nebegali perskirstyti įmokos",
       "file": "candidate/test/refunds.test.js",
-      "duration": 8,
+      "duration": 9,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1989,7 +2052,7 @@
       "title": "nepaliečia kito to paties vykdytojo darbo",
       "fullTitle": "Vykdytojo grąžinimas nepaliečia kito to paties vykdytojo darbo",
       "file": "candidate/test/refunds.test.js",
-      "duration": 7,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -1998,7 +2061,7 @@
       "title": "atmetus ETH išsaugo gavėjo kreditą ir visą apskaitą",
       "fullTitle": "Lėšų gavėjo elgsena atmetus ETH išsaugo gavėjo kreditą ir visą apskaitą",
       "file": "candidate/test/security.test.js",
-      "duration": 9,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2007,7 +2070,7 @@
       "title": "gavėjo atsisakymas neužblokuoja kitų mokėjimų ar pakartotinio bandymo",
       "fullTitle": "Lėšų gavėjo elgsena gavėjo atsisakymas neužblokuoja kitų mokėjimų ar pakartotinio bandymo",
       "file": "candidate/test/security.test.js",
-      "duration": 12,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2016,7 +2079,7 @@
       "title": "pakartotinis atsiėmimas atgalinio kvietimo metu neišmoka lėšų antrą kartą",
       "fullTitle": "Lėšų gavėjo elgsena pakartotinis atsiėmimas atgalinio kvietimo metu neišmoka lėšų antrą kartą",
       "file": "candidate/test/security.test.js",
-      "duration": 12,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2025,7 +2088,7 @@
       "title": "gavėjui perdavus pakartotinio kvietimo klaidą grąžina visą kreditą",
       "fullTitle": "Lėšų gavėjo elgsena gavėjui perdavus pakartotinio kvietimo klaidą grąžina visą kreditą",
       "file": "candidate/test/security.test.js",
-      "duration": 13,
+      "duration": 16,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2043,7 +2106,7 @@
       "title": "atsiėmimo metu priskirtas naujas kreditas išlieka kitam atsiėmimui",
       "fullTitle": "Lėšų gavėjo elgsena atsiėmimo metu priskirtas naujas kreditas išlieka kitam atsiėmimui",
       "file": "candidate/test/security.test.js",
-      "duration": 8,
+      "duration": 10,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2052,7 +2115,7 @@
       "title": "teisėtas atgalinis patvirtinimas išsaugo kito gavėjo mokėjimą",
       "fullTitle": "Lėšų gavėjo elgsena teisėtas atgalinis patvirtinimas išsaugo kito gavėjo mokėjimą",
       "file": "candidate/test/security.test.js",
-      "duration": 8,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2061,7 +2124,7 @@
       "title": "atmeta įmoką, viršijančią 96 bitų ribą",
       "fullTitle": "Saugomų laukų ribos atmeta įmoką, viršijančią 96 bitų ribą",
       "file": "candidate/test/storage.test.js",
-      "duration": 5,
+      "duration": 7,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2070,7 +2133,7 @@
       "title": "išsaugo ir išmoka didžiausią leistiną įmoką",
       "fullTitle": "Saugomų laukų ribos išsaugo ir išmoka didžiausią leistiną įmoką",
       "file": "candidate/test/storage.test.js",
-      "duration": 4,
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2079,7 +2142,16 @@
       "title": "išsaugo visus terminus ir būsenas tiksliomis reikšmėmis",
       "fullTitle": "Saugomų laukų ribos išsaugo visus terminus ir būsenas tiksliomis reikšmėmis",
       "file": "candidate/test/storage.test.js",
-      "duration": 3,
+      "duration": 6,
+      "currentRetry": 0,
+      "speed": "fast",
+      "err": {}
+    },
+    {
+      "title": "createJob užpildo 4 iš 6 darbo saugyklos lizdų",
+      "fullTitle": "Saugomų laukų ribos createJob užpildo 4 iš 6 darbo saugyklos lizdų",
+      "file": "candidate/test/storage.test.js",
+      "duration": 6,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2088,7 +2160,7 @@
       "title": "neleidžia priimti darbo antrą kartą",
       "fullTitle": "Veiksmų tvarka neleidžia priimti darbo antrą kartą",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 11,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2097,7 +2169,7 @@
       "title": "neleidžia pateikti darbo prieš priėmimą",
       "fullTitle": "Veiksmų tvarka neleidžia pateikti darbo prieš priėmimą",
       "file": "candidate/test/transitions.test.js",
-      "duration": 4,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2106,7 +2178,7 @@
       "title": "neleidžia pakeisti jau pateikto darbo maišos",
       "fullTitle": "Veiksmų tvarka neleidžia pakeisti jau pateikto darbo maišos",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2115,7 +2187,7 @@
       "title": "neleidžia patvirtinti dar nepateikto rezultato",
       "fullTitle": "Veiksmų tvarka neleidžia patvirtinti dar nepateikto rezultato",
       "file": "candidate/test/transitions.test.js",
-      "duration": 8,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2124,7 +2196,7 @@
       "title": "neleidžia pradėti ginčo prieš pateikiant rezultatą",
       "fullTitle": "Veiksmų tvarka neleidžia pradėti ginčo prieš pateikiant rezultatą",
       "file": "candidate/test/transitions.test.js",
-      "duration": 9,
+      "duration": 13,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2133,7 +2205,7 @@
       "title": "neleidžia arbitrui skirstyti neginčijamo darbo lėšų",
       "fullTitle": "Veiksmų tvarka neleidžia arbitrui skirstyti neginčijamo darbo lėšų",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2142,7 +2214,7 @@
       "title": "neleidžia pareikalauti atlygio nepateikus rezultato",
       "fullTitle": "Veiksmų tvarka neleidžia pareikalauti atlygio nepateikus rezultato",
       "file": "candidate/test/transitions.test.js",
-      "duration": 4,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2151,7 +2223,7 @@
       "title": "nepriimto darbo grąžinimui reikia atšaukimo",
       "fullTitle": "Veiksmų tvarka nepriimto darbo grąžinimui reikia atšaukimo",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
@@ -2160,36 +2232,36 @@
       "title": "neleidžia grąžinti įmokos kaip pavėluotos po savalaikio pateikimo",
       "fullTitle": "Veiksmų tvarka neleidžia grąžinti įmokos kaip pavėluotos po savalaikio pateikimo",
       "file": "candidate/test/transitions.test.js",
-      "duration": 5,
+      "duration": 8,
       "currentRetry": 0,
       "speed": "fast",
       "err": {}
     },
     {
-      "title": "būsena Completed nebeleidžia keisti darbo ar perskirstyti įmokos",
-      "fullTitle": "Veiksmų tvarka būsena Completed nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "title": "būsena Uzbaigtas nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "fullTitle": "Veiksmų tvarka būsena Uzbaigtas nebeleidžia keisti darbo ar perskirstyti įmokos",
       "file": "candidate/test/transitions.test.js",
-      "duration": 27,
+      "duration": 48,
       "currentRetry": 0,
-      "speed": "fast",
+      "speed": "medium",
       "err": {}
     },
     {
-      "title": "būsena Cancelled nebeleidžia keisti darbo ar perskirstyti įmokos",
-      "fullTitle": "Veiksmų tvarka būsena Cancelled nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "title": "būsena Atsauktas nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "fullTitle": "Veiksmų tvarka būsena Atsauktas nebeleidžia keisti darbo ar perskirstyti įmokos",
       "file": "candidate/test/transitions.test.js",
-      "duration": 26,
+      "duration": 44,
       "currentRetry": 0,
-      "speed": "fast",
+      "speed": "medium",
       "err": {}
     },
     {
-      "title": "būsena Resolved nebeleidžia keisti darbo ar perskirstyti įmokos",
-      "fullTitle": "Veiksmų tvarka būsena Resolved nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "title": "būsena Issprestas nebeleidžia keisti darbo ar perskirstyti įmokos",
+      "fullTitle": "Veiksmų tvarka būsena Issprestas nebeleidžia keisti darbo ar perskirstyti įmokos",
       "file": "candidate/test/transitions.test.js",
-      "duration": 26,
+      "duration": 49,
       "currentRetry": 0,
-      "speed": "fast",
+      "speed": "medium",
       "err": {}
     }
   ]

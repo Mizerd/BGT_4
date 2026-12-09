@@ -28,10 +28,12 @@ npm run check:sepolia
 Diegimas tikrina chain ID `11155111`, paskyrą ir teigiamą testinio ETH likutį,
 laukia dviejų patvirtinimų ir išsaugo `deployments/11155111.json`.
 Trūkstant nustatymų darbas sustabdomas. `sourceCommit`, `sourceHash` ir
-`runtimeCodeHash` susieja diegimą su tikru kodu; `sourceDirty` turi būti `false`
-galutiniam fiksuotam rezultatui. Prieš diegiant reikia įrašyti kodo pakeitimus.
+`runtimeCodeHash` susieja diegimą su tikru kodu. Sepolia diegimas atmetamas, jei
+projektas ne Git kopijoje (pvz., išskleistas iš ZIP) arba turi neįrašytų sekamų
+failų pakeitimų, todėl `sourceDirty` visada `false`, o `sourceCommit` – tikras commit.
 
-Vietinis `deployments/31337.json` ignoruojamas, nes perkuriamas kiekvieną kartą.
+Vietinis `deployments/31337.json` ignoruojamas: jį perrašo tik `deploy:local`,
+o `demo` ir `demo:local` diegimo failų nekeičia.
 `deployments/11155111.json` įrašomas į Git: iš jo DApp gauna viešo diegimo adresą ir ABI.
 Jame nėra privačių raktų, tik viešas adresas, kvitas ir kodo maišos.
 

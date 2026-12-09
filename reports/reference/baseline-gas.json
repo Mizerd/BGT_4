@@ -2,7 +2,7 @@
   "sourceCommit": "061d110f1532ade4e0ad37c54292c1ea4df3ddbc",
   "sourceDirty": false,
   "sourceHash": "a55395effb42abf1f33d31d5fad5c96c687b9a12f2624e077fb72e6141b95358",
-  "scriptHash": "f8d829de6f04577e038ac6e29545cb6374b519d78445b34e48bdb62e2a30d3a9",
+  "scriptHash": "3c10db5a0313ff47f2aee775d11ba3d5c60a9f9936a6d1e17db83e3d13e7cff9",
   "network": "hardhat",
   "chainId": 31337,
   "contractAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
@@ -17,7 +17,7 @@
     "evmVersion": "cancun"
   },
   "tools": {
-    "node": "v24.19.0",
+    "node": "v24.22.3",
     "hardhat": "2.30.0",
     "ethers": "6.17.0"
   },

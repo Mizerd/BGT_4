@@ -16,7 +16,7 @@ Išsaugotas matavimas: [kvitai ir įvestys](../reports/reference/gas.json),
 | Sąlyga | Reikšmė |
 |---|---|
 | Tinklas / chain ID | Hardhat / `31337` |
-| Kodo commit | `137c9f2` (v0.3 sutartis), palyginimui – `V0.2-Blockchain` |
+| Kodo commit | `4f79ca4` (pateikiama versija), palyginimui – v0.2 `061d110` |
 | Kompiliatorius | Solidity `0.8.28`, optimizer 200, EVM Cancun |
 | Pradinis bloko laikas | `2026-01-01T00:00:00Z`; tolesni laikai nustatyti scenarijuje |
 | Darbai | 7 darbai, kiekvieno įmoka 0,01 ETH |
@@ -33,21 +33,21 @@ maišas, kompiliavimo nustatymus bei visas įvestis.
 
 Lentelėje – pirmas kiekvienos funkcijos kvietimas. `gasUsed` paimtas iš
 patvirtinto `eth_getTransactionReceipt`, ne iš limito ar įverčio. v0.2 stulpelis
-gautas tuo pačiu scenarijumi su `V0.2-Blockchain` sutartimi (`npm run compare`).
+gautas tuo pačiu scenarijumi su v0.2 sutartimi (`061d110`, žr. [palyginimą](validation.md)).
 
 | Funkcija | Pakeičiami duomenys | v0.2 | v0.3 | Pokytis |
 |---|---|---:|---:|---:|
-| `createJob` | Naujas darbas, dalyviai, įmoka, terminai | 227689 | 161561 | −66128 |
+| `createJob` | Naujas darbas, dalyviai, įmoka, terminai | 227689 | 161563 | −66126 |
 | `acceptJob` | Darbo būsena | 51853 | 32833 | −19020 |
 | `submitWork` | Rezultato maiša, peržiūros terminas, būsena | 82292 | 56349 | −25943 |
-| `approveWork` | Užbaigimas ir vykdytojo kreditas | 85164 | 83464 | −1700 |
-| `cancelJob` | Atšaukimas ir užsakovo kreditas | 102152 | 83308 | −18844 |
-| `refundClient` | Vykdytojo atsisakymas ir užsakovo kreditas | – | 83294 | nauja |
-| `refundExpiredJob` | Pavėluoto darbo grąža | 87180 | 83487 | −3693 |
-| `claimAfterDeadline` | Mokėjimas pasibaigus peržiūrai | 87375 | 83710 | −3665 |
+| `approveWork` | Užbaigimas ir vykdytojo kreditas | 85164 | 83485 | −1679 |
+| `cancelJob` | Atšaukimas ir užsakovo kreditas | 102152 | 83329 | −18823 |
+| `refundClient` | Vykdytojo atsisakymas ir užsakovo kreditas | – | 83315 | nauja |
+| `refundExpiredJob` | Pavėluoto darbo grąža | 87180 | 83508 | −3672 |
+| `claimAfterDeadline` | Mokėjimas pasibaigus peržiūrai | 87375 | 83731 | −3644 |
 | `openDispute` | Ginčo būsena ir terminas | 57322 | 55431 | −1891 |
-| `resolveDispute` | Du kreditai pagal arbitro paskirstymą | 109260 | 105578 | −3682 |
-| `expireDispute` | Du kreditai pagal neveikimo taisyklę | 107702 | 106080 | −1622 |
+| `resolveDispute` | Du kreditai pagal arbitro paskirstymą | 109260 | 105599 | −3661 |
+| `expireDispute` | Du kreditai pagal neveikimo taisyklę | 107702 | 106101 | −1601 |
 | `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 | 49892 | 0 |
 
 ## 3. Kodėl kainos skiriasi
@@ -82,7 +82,7 @@ Brangiausia operacija – naujo saugyklos lizdo įrašymas (nulis → ne nulis, 
 - **`createJob`** brangiausias: sukuria darbą ir išsiunčia išsamų `JobCreated`.
   v0.2 užpildė 7 naujus darbo lizdus, v0.3 – 4: adresai sujungti su terminais
   ir suma, o 3 ir 4 lizdai lieka nuliniai iki ginčo ar pateikimo. Skirtumas ≈ 3 × 22 100 = 66 300 gas,
-  išmatuota −66 128. Kiti `createJob` kvietimai: v0.2 – 210589, v0.3 – 144461,
+  išmatuota −66 126. Kiti `createJob` kvietimai: v0.2 – 210589, v0.3 – 144463,
   nes `jobCount` ir `totalLocked` jau nenuliniai.
 - **`acceptJob`** v0.2 rašė būseną į tuščią lizdą (`Funded` = 0). v0.3 būsena yra
   tame pačiame lizde kaip vykdytojo adresas, todėl keičiamas jau užpildytas lizdas,
@@ -104,10 +104,10 @@ apribota `2^96 − 1` wei (≈ 79 mlrd. ETH) – daugiau nei visas ETH kiekis.
 
 ## 4. Mokestis ir pervedama suma
 
-Pirmojo v0.3 `createJob` kvitas: `gasUsed = 161561`,
-`effectiveGasPrice = 1771079167 wei`.
+Pirmojo `createJob` kvitas: `gasUsed = 161563`,
+`effectiveGasPrice = 1771086255 wei`.
 
-`161561 × 1771079167 = 286137321299687 wei = 0,000286137321299687 ETH`.
+`161563 × 1771086255 = 286142008616565 wei = 0,000286142008616565 ETH`.
 
 Tai tinklo transakcijos mokestis. Atskirai sutartis gavo `value = 0,01 ETH`.
 Šios transakcijos siuntėjo išlaida yra įmoka ir mokestis kartu.
@@ -136,3 +136,14 @@ bloke ir turi mokamą kvitą. [JSON-RPC metodai ir kvito laukai](https://ethereu
 
 Matavimas atliktas sutarties lygiu. Sąsajos veiksmų ir MetaMask patikra lieka
 bendrai DApp integracijai.
+
+## 6. Pokytis nuo v0.3 (`137c9f2`)
+
+Pateikiamoje versijoje sutarties logika ir saugyklos išdėstymas nepakeisti, tačiau
+v0.1 vidinių pavadinimų pertvarka pridėjo atskirą `jobCount` didinimą ir
+`uzsakovoDalis` kintamąjį. Dėl to `createJob` brangesnis 2 gas, lėšas
+priskiriančios funkcijos – 21 gas. Patikrinta: grąžinus tik šias dvi išraiškas,
+gaunami tikslūs v0.3 skaičiai (161561, 83464, 105578). Skaitomumas pasirinktas
+sąmoningai. Pervadinti kintamieji ir komentarai keičia
+kompiliatoriaus metaduomenis, todėl skiriasi vykdomo kodo maiša; ABI ir lizdai
+sutampa (patikrinta su kompiliatoriaus `storageLayout`).

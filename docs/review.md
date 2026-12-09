@@ -38,3 +38,30 @@ v0.3 su tuo pačiu 121 testų rinkiniu praeina 121/121, v0.2 – 109/121; visi
 skirtumai paaiškinti [palyginime](validation.md). Visi v0.2 testai praeina abiem
 versijoms – taisyklės nepasikeitė. Naujas apribojimas: įmoka iki `2^96 − 1` wei.
 Pablogėjimų nenustatyta. Sprendimus ir kodą peržiūrėjo ir patvirtino autorius.
+
+## 4. Pateikimo pataisos
+
+Po v0.3 sujungimo į `main` (`7c960e0`) atlikta paskutinė pirmo studento dalies
+peržiūra. DI pagalba – Claude Code (Claude Opus 5.5): auditas, pakeitimų
+įgyvendinimas ir patikros paleidimas. Sprendimus peržiūrėjo autorius.
+Sutarties taisyklės, apskaita, teisės, saugyklos pakavimas ir ABI nekeisti.
+
+| Sritis | Pakeitimas | Patikra |
+|---|---|---|
+| Diegimo duomenys | `npm run demo` ir `demo:local` nebeperrašo `deployments/31337.json`; failą rašo tik `deploy:local` ir `deploy:sepolia` | 2 regresijos testai; vietiniame mazge failo SHA-256 prieš ir po `demo:local` sutampa |
+| Git versija | ZIP kopijoje `sourceCommit` – `unknown`; Sepolia diegimui reikia Git kopijos be neįrašytų pakeitimų | Testas su laikinu ne Git katalogu |
+| Skaitomumas | Lietuviški vidiniai pavadinimai `scripts/`, `test/` ir pagalbinėse sutartyse; `gas.js` scenarijai išskaidyti į atskiras funkcijas | 121 ankstesnis testas išliko ir praeina; `gas.js` rezultatai iki kvitų sutampa su ankstesne versija |
+| Versijų palyginimas | Vietoje `hardhat.config.js` teksto lyginami faktiški kompiliavimo ir tinklo nustatymai | v0.2 ir pateikiamos versijos nustatymai sutampa |
+| Saugyklos aprašas | Ištaisytas komentaras: 6 užimami lizdai, 4 užpildomi | Kompiliatoriaus `storageLayout` ir `eth_getStorageAt` testas |
+| Matavimai | Atnaujinti `reports/reference` iš įrašyto commit `4f79ca4` | 125/125; palyginimas su v0.2 – [validation.md](validation.md) |
+
+Svarbiausi pervadinimai: `checkDeployment` → `tikrintiDiegima` (senas pavadinimas
+paliktas suderinamumui), `paruostiDarboKopija` → `gautiDarboDuomenis`,
+`main` → `vykdytiGasAnalize` / `palygintiVersijas`, `changes` → `funkcijuAprasai`,
+`checkTotals` → `tikrintiBendraApskaita`, `disputedJob` → `sukurtiGincijamaDarba`,
+`receiver` → `gavejas`, `id` → `darboId`.
+
+Pervadinimai nekeičia elgsenos, tačiau keičia kompiliatoriaus metaduomenis, todėl
+vykdomo kodo maiša nauja. Ankstesnė v0.1 pertvarka (atskiras `jobCount` didinimas ir
+`uzsakovoDalis` kintamasis) palikta dėl aiškumo; ji kainuoja 2–21 gas
+([gas analizė](gas.md)).

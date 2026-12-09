@@ -98,35 +98,31 @@ npm ci
 npm test
 npm run demo
 npm run gas
-npm run compare
 ```
 
-Testai ir šie scenarijai naudoja atskirus laikinus Hardhat tinklus. Sąsajai skirtas
-vietinis mazgas paleidžiamas pirmame terminale:
-
-```sh
-npm run node
-```
-
-Kitame terminale:
+Testai, demonstracija ir gas matavimas naudoja atskirus laikinus Hardhat tinklus
+ir `deployments/` failų nekeičia. Sąsajai skirtas vietinis mazgas paleidžiamas
+pirmame terminale (`npm run node`), o kitame:
 
 ```sh
 npm run deploy:local
 npm run check:local
+npm run demo:local
 ```
 
 | Parametras | Reikšmė |
 |---|---|
 | RPC / chain ID | `http://127.0.0.1:8545` / `31337` |
 | Paskyros | Mazgo paskyros 0–3 atitinka užsakovą, vykdytoją, arbitrą ir pašalinį dalyvį. |
-| Sutarties adresas ir ABI | Įrašomi į `deployments/31337.json` sąsajai. |
+| Sutarties adresas ir ABI | `deploy:local` įrašo į `deployments/31337.json`, `deploy:sepolia` – į `deployments/11155111.json`. |
 | Atskiras ABI | `integration/TrustEscrow.abi.json`, atnaujinamas su `npm run export:abi`. |
 | Patikrinti įrankiai | Node.js 24, Hardhat 2.30.0, ethers 6.17.0, Solidity 0.8.28. |
 
 `check:local` patikrina, kad diegimo faile nurodytu adresu yra tas pats sukompiliuotas
-kodas, ABI, šaltinio maiša ir diegimo kvitas. `npm run demo:local` demonstruoja eigą
-veikiančiame mazge: diegia naują sutartį ir perrašo vietinį diegimo failą.
-Pradėti iš naujo: sustabdyti mazgą, paleisti jį ir pakartoti diegimą.
+kodas, ABI, šaltinio maiša ir diegimo kvitas. `demo:local` įdiegia atskirą
+demonstracijos sutartį ir diegimo failo neperrašo, todėl sąsaja toliau naudoja
+`deploy:local` adresą. Diegimas įrašo Git commit; ZIP kopijoje jis pažymimas
+`unknown`, o Sepolia diegimui reikia Git kopijos be neįrašytų pakeitimų.
 [Sąsajos prijungimas](docs/integration.md) · [Sepolia instrukcija](docs/testnet.md).
 
 ## 5. Veiksmai ir patikra
@@ -147,78 +143,60 @@ Pradėti iš naujo: sustabdyti mazgą, paleisti jį ir pakartoti diegimą.
 
 Peržiūros laikotarpis – nuo 1 sekundės iki 30 dienų, darbo terminas – ne daugiau
 kaip 365 dienos nuo sukūrimo, įmoka – 1 – `2^96 − 1` wei. Pavadinimas: 1–120 UTF-8 baitų.
-Svarbūs pokyčiai registruojami įvykiais: `JobCreated`, `JobAccepted`, `WorkSubmitted`,
-`JobCompleted`, `JobCancelled`, `ClientRefunded`, `DisputeOpened`, `DisputeResolved`,
-`DisputeExpired`, `Withdrawal`. `getJobs(offset, limit)` grąžina iki 50 darbų.
-Tikslūs argumentai, įvykiai ir klaidos – [sąsajos apraše](docs/integration.md).
+`getJobs(offset, limit)` grąžina iki 50 darbų. Argumentai, įvykiai ir klaidos –
+[sąsajos apraše](docs/integration.md).
 
 | Testų grupė | Kas tikrinama | Praėjo |
 |---|---|---:|
-| Paslaugos eiga | Sėkminga eiga, įvykiai, atsiėmimas, dvigubas mokėjimas, keli darbai | 4/4 |
-| Atšaukimas ir grąžinimas | Atšaukimas, grąža po termino, per ankstyva grąža | 4/4 |
-| Dalyvių teisės | Netinkami adresai, pašalinio asmens veiksmai, svetimos lėšos | 6/6 |
-| Terminų ribos | Paskutinė leistina sekundė ir pirma sekundė po termino | 7/7 |
-| Ginčų sprendimas | Paskirstymas, per didelė suma, pakartotinis sprendimas | 4/4 |
-| Arbitro neveikimas | Termino riba, dalijimas pusiau, nelyginis wei, teisės | 15/15 |
-| Įvestys | Sumos, pavadinimo baitai, terminų ribos, neegzistuojantys darbai | 14/14 |
-| Veiksmų tvarka | Pakartotiniai ir netinkamos tvarkos veiksmai, galutinės būsenos | 12/12 |
-| Teisių atskyrimas | Kiekviena rolė prieš kiekvieną veiksmą, teisės kitame darbe | 10/10 |
-| Kelių darbų apskaita | Persipynę mokėjimai, suminiai kreditai, tiesioginis ETH | 6/6 |
-| Darbų puslapiai | Ribos, dideli offset, pilni ir trumpi puslapiai | 7/7 |
-| Vykdytojo grąžinimas | Visos nebaigtos būsenos, teisės, galutinės būsenos, kiti darbai | 10/10 |
-| Saugomų laukų ribos | 96 bitų suma, ilgiausi terminai, tikslūs laukai | 3/3 |
+| Eiga, atšaukimas, teisės, terminai, ginčai (v0.1) | Pagrindinės taisyklės ir ribinės sekundės | 25/25 |
+| Arbitro neveikimas, įvestys, veiksmų tvarka, teisių atskyrimas | Ribos, netinkama tvarka, kiekviena rolė prieš kiekvieną veiksmą | 51/51 |
+| Kelių darbų apskaita ir puslapiai | Persipynę mokėjimai, kreditai, `getJobs` ribos | 13/13 |
+| Vykdytojo grąžinimas | Visos nebaigtos būsenos, teisės, kiti darbai | 10/10 |
+| Saugomų laukų ribos | 96 bitų suma, terminai, užpildyti saugyklos lizdai | 4/4 |
 | Gavėjo elgsena ir priverstinis ETH | Atmestas ETH, pakartotinis `withdraw`, atgaliniai kvietimai | 9/9 |
-| Diegimo duomenų patikra | Grandinė, adresas, kodas, ABI, kvitas, šaltinio maiša | 10/10 |
+| Diegimo duomenys | Patikra, demonstracija neperrašo failo, ZIP kopija | 13/13 |
 
-Iš viso 121/121. Kiekvienas atmetimo testas palygina darbo laukus, apskaitą,
+Iš viso 125/125. Kiekvienas atmetimo testas palygina darbo laukus, apskaitą,
 dalyvių kreditus ir sutarties likutį prieš ir po nesėkmingos transakcijos.
-Vietinė demonstracija patikrino mokėjimą, atšaukimą, vykdytojo grąžinimą ir
-pašalinio dalyvio atmetimą; po atsiėmimų sutarties likutis – 0 wei.
+Demonstracija patikrina mokėjimą, atšaukimą, vykdytojo grąžinimą ir pašalinio
+dalyvio atmetimą; po atsiėmimų sutarties likutis – 0 wei.
 
 ## 6. Gas ir skaitymas
 
-`npm run gas` atskirame Hardhat tinkle (chain ID `31337`, kodas `137c9f2`) įvykdo
-7 scenarijus ir 35 patvirtintas transakcijas. `gasUsed` imamas iš tikrų kvitų.
+`npm run gas` atskirame Hardhat tinkle (chain ID `31337`, kodas `4f79ca4`) įvykdo
+7 scenarijus ir 35 patvirtintas transakcijas; `gasUsed` imamas iš tikrų kvitų.
 
 | Funkcija | Pakeičiami duomenys | v0.2 | v0.3 |
 |---|---|---:|---:|
-| `createJob` | Naujas darbas, dalyviai, įmoka ir terminai | 227689 | 161561 |
+| `createJob` | Naujas darbas, dalyviai, įmoka ir terminai | 227689 | 161563 |
 | `acceptJob` | Darbo būsena | 51853 | 32833 |
 | `submitWork` | Rezultato maiša, peržiūros terminas, būsena | 82292 | 56349 |
-| `resolveDispute` | Du kreditai pagal arbitro sprendimą | 109260 | 105578 |
+| `resolveDispute` | Du kreditai pagal arbitro sprendimą | 109260 | 105599 |
 | `withdraw` | Kredito sumažinimas ir ETH pervedimas | 49892 | 49892 |
 
 Darbo sukūrimas brangiausias, nes užpildo daugiausia naujų saugyklos lizdų.
 v0.3 darbo įrašas užima 6 lizdus vietoj 11, o `createJob` užpildo 4 vietoj 7
-([saugyklos išdėstymas](docs/gas.md#saugyklos-išdėstymas)). `withdraw` darbo duomenų neliečia, todėl nepasikeitė.
-Pirmojo v0.3 `createJob` mokestis (`gasUsed × effectiveGasPrice`):
-`161561 × 1771079167 = 286137321299687 wei`, arba **0,000286137321299687 ETH**.
-Atskirai į sutartį pervesta **0,01 ETH** įmoka.
+([saugyklos išdėstymas](docs/gas.md#saugyklos-išdėstymas)).
+Pirmojo `createJob` mokestis (`gasUsed × effectiveGasPrice`):
+`161563 × 1771086255 = 286142008616565 wei`, arba **0,000286142008616565 ETH**;
+atskirai į sutartį pervesta **0,01 ETH** įmoka. `eth_call` → `getJob(0)` nesukūrė
+transakcijos ir nepaėmė mokesčio: bloko numeris, nonce, balansai ir darbo duomenys
+nepasikeitė. [Visos funkcijos ir paaiškinimai](docs/gas.md).
 
-`eth_call` → `getJob(0)` nesukūrė transakcijos ir nepaėmė tinklo mokesčio, nors
-mazgas vykdė skaičiavimą: prieš ir po kvietimo sutapo bloko numeris, nonce, balansai
-ir darbo duomenys. [Visos funkcijos ir paaiškinimai](docs/gas.md).
+## 7. Versijos ir peržiūra
 
-## 7. Versijos ir v0.3 peržiūra
-
-| Šaka | Turinys | Testai |
+| Versija | Turinys | Testai |
 |---|---|---:|
-| `V0.1-Blockchain` | Modelis, diagramos, sutartis, vietinis diegimas ir demonstracija | 25/25 |
-| `V0.2-Blockchain` | Arbitro neveikimo taisyklė, puslapiai, testai, diegimo patikra, ABI, gas | 89/89 |
-| `V0.3-Blockchain` | Peržiūros pakeitimai, palyginimas su v0.2 ir dokumentacija | 121/121 |
+| v0.1 (žyma `V0.1-Blockchain`) | Modelis, diagramos, sutartis, vietinis diegimas ir demonstracija | 25/25 |
+| v0.2 (`061d110`) | Arbitro neveikimo taisyklė, puslapiai, testai, diegimo patikra, ABI, gas | 89/89 |
+| v0.3 (`137c9f2`) | DI peržiūros pakeitimai, palyginimas su v0.2 | 121/121 |
+| Pateikimas (`4f79ca4`) | Skaitomumas, diegimo duomenų apsauga, atnaujinti matavimai | 125/125 |
 
-v0.3 peržiūrėjo užfiksuotą v0.2 (DI įrankis ir sprendimai – [peržiūros apraše](docs/review.md)).
-Priimta: vykdytojo `refundClient`, supakuota darbo saugykla, gavėjų elgsenos testai ir
-`sourceHash` patikra. Atmesti keturi pasiūlymai su pagrindimu.
-
-| Tas pats 121 testų rinkinys | v0.2 | v0.3 |
-|---|---:|---:|
-| Praėjo | 109 | 121 |
-| Iš jų v0.2 laikų testai | 89/89 | 89/89 |
-
-v0.2 nepraeina 10 grąžinimo testų (funkcijos nėra), naujos 96 bitų ribos ir
-`sourceHash` patikros. Taisyklės ir apskaita nepasikeitė, pablogėjimų nenustatyta.
-[Palyginimo atkūrimas](docs/validation.md) · [Rezultatai](reports/reference/comparison.json).
+Tas pats 125 testų rinkinys: v0.2 – 109/125, pateikiama versija – 125/125.
+v0.2 nepraeina 13 testų dėl tikrų elgsenos skirtumų (`refundClient`, 96 bitų riba,
+supakuota saugykla, `sourceHash` patikra) ir 3 diegimo įrankių testų, kurių sąsajos
+v0.2 neturėjo. Taisyklės ir apskaita nepasikeitė.
+[Peržiūra](docs/review.md) · [Palyginimas](docs/validation.md) · [Rezultatai](reports/reference/comparison.json).
 
 ## 8. Ribos ir indėlis
 
@@ -231,9 +209,9 @@ neįrodo visų galimų klaidų nebuvimo.
 
 | Dalis | Atsakomybė / būsena |
 |---|---|
-| Rokas Smetonis, 1 studentas | Sutartis, testai, diegimo įrankiai, ABI, gas analizė, peržiūra ir techniniai aprašai. |
-| 2 studentas | DApp, MetaMask, sąsajos patikra ir ekranvaizdžiai. |
-| Sepolia | Įrankiai paruošti; viešas diegimas ir DApp scenarijus – [Sepolia patikra](docs/testnet.md). |
+| Rokas Smetonis, 1 studentas | Sutartis, testai, diegimo įrankiai, ABI, gas analizė, peržiūra ir techniniai aprašai. Atlikta. |
+| 2 studentas | DApp, MetaMask, sąsajos patikra ir ekranvaizdžiai. `main` šakoje dar nėra. |
+| Sepolia | Įrankiai paruošti; viešas diegimas ir DApp scenarijus dar neatlikti – [Sepolia patikra](docs/testnet.md). |
 
 Šaltiniai: VU BGT 4 užduoties formuluotė (2026),
 [Solidity](https://docs.soliditylang.org/en/v0.8.28/),

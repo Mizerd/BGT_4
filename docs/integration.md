@@ -5,7 +5,9 @@
 Po vietinio diegimo sąsajai perduodamas `deployments/31337.json`, po Sepolia
 diegimo – `deployments/11155111.json`. Failas turi adresą, ABI, tinklą, diegimo
 transakciją, kodo maišą ir šaltinio commit. `sourceDirty: true` reiškia, kad
-diegimo metu buvo neįrašytų sekamų failų pakeitimų. Šie failai generuojami vietoje.
+diegimo metu buvo neįrašytų sekamų failų pakeitimų, o `sourceCommit: "unknown"` –
+kad vietinis diegimas vykdytas ne Git kopijoje. Failus rašo tik `deploy:local` ir
+`deploy:sepolia`; demonstracijos ir testai jų nekeičia.
 
 ```sh
 npx hardhat run scripts/export-abi.js
