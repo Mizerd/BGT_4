@@ -1,7 +1,8 @@
 # Sepolia diegimas
 
-**Būsena:** sutartis įdiegta Sepolia tinkle ir patikrinta. Viešas DApp scenarijus
-su MetaMask ir jo įrodymai dar neatlikti.
+**Būsena:** sutartis įdiegta Sepolia tinkle ir patikrinta. 2026-12-09 per viešą RPC
+patikrinta: kodo `keccak256` sutampa su `runtimeCodeHash`, `jobCount` = 0. DApp
+scenarijus su MetaMask dar neatliktas, todėl [įrodymų lentelė](#3-įrodymai) neužpildyta.
 
 ## Įdiegta sutartis
 
@@ -64,32 +65,75 @@ o `demo` ir `demo:local` diegimo failų nekeičia.
 `deployments/11155111.json` įrašomas į Git: iš jo DApp gauna viešo diegimo adresą ir ABI.
 Jame nėra privačių raktų, tik viešas adresas, kvitas ir kodo maišos.
 
-## 2. Scenarijus per DApp
+## 2. DApp scenarijus Sepolia tinkle
 
-1. Perduoti sąsajai naują diegimo JSON; piniginėje pasirinkti Sepolia.
-2. Užsakovo paskyra sukurti darbą, nurodyti kitus du dalyvius ir įnešti mažą testinę sumą.
-3. Vykdytojo paskyra priimti darbą ir pateikti rezultato maišą.
-4. Užsakovo paskyra patvirtinti rezultatą.
-5. Vykdytojo paskyra atsiimti priskirtas lėšas.
-6. Patikrinti paskyros keitimą, atsisakymą pasirašyti ir neleistiną veiksmą.
-7. Naršyklėje peržiūrėti patvirtintas transakcijas ir sutarties įvykius.
+**Paskyros.** MetaMask sukurti tris atskiras testines paskyras: užsakovą,
+vykdytoją ir arbitrą (adresai turi skirtis, kitaip sutartis atmeta `createJob`).
+Tikrų lėšų turinčių paskyrų nenaudoti. Užsakovui reikia įmokos ir mokesčių
+(~0,005 ETH), vykdytojui – mokesčiams už 3 transakcijas (~0,002 ETH), arbitras
+šiame scenarijuje nepasirašo. Testinio ETH gauti iš Sepolia dalytuvo (pvz.
+[Google Cloud](https://cloud.google.com/application/web3/faucet/ethereum/sepolia))
+užsakovo adresui, o dalį MetaMask pervesti vykdytojui.
 
-Sąsaja gali veikti vietoje. `scripts/demo.js` skirtas vietinėms atrakintoms
-paskyroms; jis nepakeičia scenarijaus per DApp ir MetaMask.
+**Paleidimas** projekto šaknyje:
 
-## 3. Pateikimo įrodymai
+```sh
+npm --prefix frontend run setup   # vieną kartą
+npm --prefix frontend start
+```
 
-| Įrašyti į bendrą README | Iš kur gauti |
-|---|---|
-| Tinklas ir sutarties adresas | Faktinis `deployments/11155111.json`. |
-| Kodo versija | To paties failo `sourceCommit` ir pasirinkta Git žyma. |
-| Diegimo bei pagrindinių veiksmų nuorodos | Tikri transakcijų kvitai ir Sepolia Etherscan. |
-| Būsenos bei lėšų rezultatas | DApp ir `getJob`, `balances`, `totalLocked`, `totalWithdrawable`. |
-| Įvykiai ir trumpas scenarijaus paaiškinimas | Patvirtintų kvitų logs ir naršyklė. |
-| Sąsajos ekranvaizdžiai | Tikras scenarijus su pasirinktu tinklu ir skirtingomis paskyromis. |
+1. Atidaryti <http://127.0.0.1:5173>, paspausti **Connect MetaMask** ir pažymėti
+   visas tris paskyras.
+2. Paspausti **Switch to Sepolia** (MetaMask turi būti įjungta *Show test networks*).
+   Antraštėje turi būti `Sepolia (11155111)` ir sutarties adresas `0xfC03…2F60`;
+   kitu atveju sąsaja parodo klaidą (nėra diegimo failo arba nesutampa kodas).
+3. Atlikti veiksmus, paskyrą keičiant MetaMask (puslapis neperkraunamas):
 
-Vien diegimo transakcijos nepakanka viešo tinklo daliai. Pateikiamos tik tikros
-nuorodos; testnet rezultatai neužpildomi vietinio tinklo transakcijų duomenimis.
+| # | MetaMask paskyra | Mygtukas | Funkcija | Laukiamas įvykis |
+|---:|---|---|---|---|
+| 1 | Užsakovas | **Create contract**: vykdytojo ir arbitro adresai, įmoka `0.001`, terminas ir peržiūra pagal nutylėjimą | `createJob` + ETH | `JobCreated` |
+| 2 | Vykdytojas | Pasirinkti sutartį sąraše → **Accept contract** | `acceptJob` | `JobAccepted` |
+| 3 | Vykdytojas | **Deliver work**: maiša arba failas (skaičiuojamas SHA-256) | `submitWork` | `WorkSubmitted` |
+| 4 | Užsakovas | **Approve work** | `approveWork` | `JobCompleted` |
+| 5 | Vykdytojas | **Withdraw** (šalia kredito) | `withdraw` | `Withdrawal` |
+
+Po kiekvieno veiksmo skiltyje *Transactions* rodoma maiša su
+`sepolia.etherscan.io` nuoroda – ją iškart nusikopijuoti. Sąrašas laikomas tik
+puslapio atmintyje: perkrovus ar pakeitus tinklą jis išvalomas (maišos lieka
+MetaMask *Activity*). Papildomai galima parodyti MetaMask atmestą pasirašymą ir
+**Show all actions** veiksmą, kurį sutartis atmeta be transakcijos.
+
+`scripts/demo.js` skirtas vietinėms atrakintoms paskyroms ir šio scenarijaus nepakeičia.
+
+## 3. Įrodymai
+
+Penkios maišos įrašomos scenarijaus tvarka:
+
+```sh
+npm run evidence:sepolia -- <createJob> <acceptJob> <submitWork> <approveWork> <withdraw>
+```
+
+Skriptas naudoja `SEPOLIA_RPC_URL` iš `.env` arba viešą Sepolia RPC, patikrina, kad
+kiekviena transakcija nusiųsta `deployments/11155111.json` adresu ir įvykdyta
+sėkmingai, iškoduoja `TrustEscrow` įvykius su ABI ir išveda Markdown lentelę.
+Ja pakeisti žemiau esančią lentelę ir tą pačią įdėti į README.
+
+| Žingsnis | Funkcija | Siuntėjas | Blokas | Įvykiai | Etherscan |
+|---:|---|---|---:|---|---|
+| 1 | `createJob` | TODO: užsakovo adresas | TODO | `JobCreated` | TODO: tx maiša |
+| 2 | `acceptJob` | TODO: vykdytojo adresas | TODO | `JobAccepted` | TODO: tx maiša |
+| 3 | `submitWork` | TODO: vykdytojo adresas | TODO | `WorkSubmitted` | TODO: tx maiša |
+| 4 | `approveWork` | TODO: užsakovo adresas | TODO | `JobCompleted` | TODO: tx maiša |
+| 5 | `withdraw` | TODO: vykdytojo adresas | TODO | `Withdrawal` | TODO: tx maiša |
+
+Visi sutarties įvykiai – [Etherscan *Events*](https://sepolia.etherscan.io/address/0xfC032df69A7EAAA547a002713216ac7700Aa2F60#events).
+Sutarties šaltinis Etherscan dar nepatvirtintas, todėl įvykiai ten rodomi kaip
+neiškoduotos `topics`. Jiems iškoduoti: *Contract → Verify and Publish*, Solidity
+(Single file), kompiliatorius `v0.8.28`, optimizavimas 200, EVM `cancun`, licencija
+GPL-3.0, kodas – `git show c2fbb75:contracts/TrustEscrow.sol`.
+
+Pridėti DApp ekranvaizdį su Sepolia tinklu ir *Transactions* sąrašu. Pateikiamos
+tik tikros nuorodos; lentelė neužpildoma vietinio tinklo duomenimis.
 
 Šaltiniai: [Ethereum tinklai ir dalytuvai](https://ethereum.org/en/developers/docs/networks/),
 [Sepolia Etherscan](https://sepolia.etherscan.io/).

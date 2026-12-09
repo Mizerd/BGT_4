@@ -2,7 +2,7 @@ import {
   parseEth,
   ZERO_HASH,
   actionsFor,
-  validateDraft,
+  validateJob,
   validHash,
   sameAddress,
 } from './model.js';
@@ -46,7 +46,7 @@ export class DemoService {
   }
   async transact(method, jobId, payload = {}) {
     if (method === 'createJob') {
-      const errors = validateDraft(payload, this.account, this.now);
+      const errors = validateJob(payload, this.account, this.now);
       if (Object.keys(errors).length)
         throw new Error(Object.values(errors).join(' '));
       if (!isDemoAccount(payload.freelancer) || !isDemoAccount(payload.arbitrator))

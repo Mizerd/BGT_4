@@ -1,4 +1,8 @@
+import { getLang, t } from './i18n.js';
+
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+export const shortAddress = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
@@ -12,7 +16,7 @@ export function date(seconds) {
     minute: '2-digit',
     second: '2-digit',
   };
-  return new Intl.DateTimeFormat('en-GB', format).format(new Date(Number(seconds) * 1000));
+  return new Intl.DateTimeFormat(getLang() === 'lt' ? 'lt-LT' : 'en-GB', format).format(new Date(Number(seconds) * 1000));
 }
 
 export function duration(seconds) {
@@ -26,7 +30,8 @@ export function duration(seconds) {
 export function relative(deadline, now) {
   if (!deadline) return '-';
   const diff = BigInt(deadline) - BigInt(now);
-  return `${date(deadline)} (${diff < 0n ? `${duration(-diff)} ago` : `in ${duration(diff)}`})`;
+  const text = diff < 0n ? t('{d} ago', { d: duration(-diff) }) : t('in {d}', { d: duration(diff) });
+  return `${date(deadline)} (${text})`;
 }
 
 export function localInput(seconds) {

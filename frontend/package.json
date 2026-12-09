@@ -15,9 +15,11 @@
     "test:gui": "node tools/gui-test.js",
     "check": "node tools/check-syntax.js",
     "chain": "node tools/chain.js",
-    "test:metamask": "node tools/metamask-test.js"
+    "test:metamask": "node tools/metamask-test.js",
+    "dashboard:sepolia": "node tools/sepolia-dashboard.js"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
     "ethers": "6.17.0"
   },
   "devDependencies": {

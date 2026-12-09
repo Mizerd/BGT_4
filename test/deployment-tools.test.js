@@ -6,6 +6,7 @@ const { createHash } = require("node:crypto");
 const { ethers, artifacts, network } = require("hardhat");
 const diegimoPatikra = require("../scripts/check-deployment");
 const diegimas = require("../scripts/deploy");
+const { paruostiBandymoDuomenis, sukurtiDarba } = require("./helpers/escrow");
 
 const PROJEKTO_KATALOGAS = path.join(__dirname, "..");
 const VIETINIS_DIEGIMO_FAILAS = path.join(PROJEKTO_KATALOGAS, "deployments", "31337.json");
@@ -215,5 +216,48 @@ describe("Diegimo duomenų išsaugojimas", function () {
       sourceDirty: true,
       sourceHash: gautiSaltinioHash()
     });
+  });
+});
+
+describe("Sepolia įrodymų lentelė", function () {
+  let irodymai;
+
+  before(function () {
+    // Skriptas pridėtas v0.3, todėl įkeliamas tik šiems testams.
+    irodymai = require("../scripts/sepolia-evidence");
+  });
+
+  it("aprašo penkis DApp veiksmus su siuntėjais ir įvykiais", async function () {
+    const duomenys = await paruostiBandymoDuomenis();
+    const { sutartis, uzsakovas, vykdytojas, rezultatoHash } = duomenys;
+    const diegimas = { address: await sutartis.getAddress(), abi: sutartis.interface.fragments };
+
+    const { darboId, transakcija } = await sukurtiDarba(duomenys);
+    const transakcijos = [transakcija];
+    transakcijos.push(await sutartis.connect(vykdytojas).acceptJob(darboId));
+    transakcijos.push(await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash));
+    transakcijos.push(await sutartis.connect(uzsakovas).approveWork(darboId));
+    transakcijos.push(await sutartis.connect(vykdytojas).withdraw());
+
+    const eilutes = [];
+    for (const tx of transakcijos) {
+      eilutes.push(await irodymai.aprasytiTransakcija(ethers.provider, tx.hash, diegimas));
+    }
+    assert.deepEqual(eilutes.map((eilute) => eilute.funkcija),
+      ["createJob", "acceptJob", "submitWork", "approveWork", "withdraw"]);
+    assert.deepEqual(eilutes.map((eilute) => eilute.siuntejas),
+      [uzsakovas.address, vykdytojas.address, vykdytojas.address, uzsakovas.address, vykdytojas.address]);
+    assert.deepEqual(eilutes.map((eilute) => eilute.ivykiai.join(", ")),
+      ["JobCreated #0", "JobAccepted #0", "WorkSubmitted #0", "JobCompleted #0", "Withdrawal"]);
+    assert.equal(irodymai.sudarytiLentele(eilutes).split("\n").length, 7);
+  });
+
+  it("atmeta transakciją, nesiųstą į sutartį", async function () {
+    const { sutartis, uzsakovas, vykdytojas } = await paruostiBandymoDuomenis();
+    const diegimas = { address: await sutartis.getAddress(), abi: sutartis.interface.fragments };
+    const pervedimas = await uzsakovas.sendTransaction({ to: vykdytojas.address, value: 1n });
+    await pervedimas.wait();
+    await assert.rejects(irodymai.aprasytiTransakcija(ethers.provider, pervedimas.hash, diegimas),
+      /was not sent to/);
   });
 });

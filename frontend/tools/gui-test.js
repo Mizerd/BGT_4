@@ -128,6 +128,7 @@ async function main() {
     });
     await context.exposeFunction('__wallet', handle);
     await context.addInitScript(PAGE_WALLET);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.on('pageerror', (error) => errors.push(error.message));
@@ -147,7 +148,15 @@ async function main() {
     async function shot(name) {
       if (!SCREENSHOTS) return;
       await mkdir(SCREENSHOTS, { recursive: true });
+      await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: path.join(SCREENSHOTS, name) });
+    }
+
+    async function waitAccount(index) {
+      await page.waitForFunction(
+        (address) => document.querySelector('#account')?.dataset.copy.toLowerCase() === address,
+        accounts[index].toLowerCase(),
+      );
     }
 
     async function as(index) {
@@ -156,7 +165,7 @@ async function main() {
         (address) => window.__emit('accountsChanged', [address]),
         accounts[index],
       );
-      await waitText('#account', new RegExp(accounts[index], 'i'));
+      await waitAccount(index);
       await waitText('#credit', /ETH/);
     }
 
@@ -186,7 +195,7 @@ async function main() {
       await page.fill('#form-amount', amount);
       await page.fill('#form-reviewPeriod', review);
       await page.click('#dialog-form [type=submit]');
-      await confirmed('Create job');
+      await confirmed(LABELS.createJob);
       return (await text('#tx-status')).match(/#(\d+)/)[1];
     }
 
@@ -195,7 +204,7 @@ async function main() {
       await page.click('#action-submitWork');
       await page.fill('#form-workHash', hash);
       await page.click('#dialog-form [type=submit]');
-      await confirmed('Submit work', id);
+      await confirmed(LABELS.submitWork, id);
     }
 
     async function advance(duration) {
@@ -219,13 +228,14 @@ async function main() {
       !wallet.calls.includes('eth_requestAccounts') && (await page.locator('#connect').isVisible()),
     );
     check(
-      'Shows network and empty job list',
-      (await text('#network')) === 'Hardhat Local (31337)' && (await text('.list')) === 'No jobs.',
+      'Shows network and empty contract list',
+      (await text('#network')) === 'Hardhat Local (31337)' &&
+        (await text('.list')) === 'No contracts yet.',
     );
     await shot('01-not-connected.png');
 
     await page.click('#connect');
-    await waitText('#account', new RegExp(accounts[1], 'i'));
+    await waitAccount(1);
     await waitText('#wallet-balance', /^10000 ETH$/);
     check(
       'Connect asks for accounts once and shows the account and its ETH balance',
@@ -254,15 +264,15 @@ async function main() {
     const job0 = await create('Logo design');
     const seen = await page.evaluate(() => window.__seen);
     check(
-      'Create job shows confirm in MetaMask, pending with hash, then confirmed',
+      'Create contract shows confirm in MetaMask, pending with hash, then confirmed',
       job0 === '0' &&
-        /confirm in MetaMask/.test(seen[0]) &&
-        seen.some((s) => /pending 0x[0-9a-f]{64}/.test(s)) &&
+        /^Create contract: confirm in MetaMask/.test(seen[0]) &&
+        seen.some((s) => /pending.*0x[0-9a-f]{64}/.test(s)) &&
         /confirmed in block/.test(seen.at(-1)),
       seen.join(' | '),
     );
     check(
-      'Created job is read back from the contract',
+      'Created contract is read back from the escrow',
       (await badge(0)) === 'Funded' && /0\.5 ETH locked/.test(await text('#funds')),
     );
     await shot('02-job-created.png');
@@ -282,7 +292,7 @@ async function main() {
         (await page.locator('#job-1').count()) === 0,
     );
     await page.click('#dialog-form [type=submit]');
-    await confirmed('Create job', 1);
+    await confirmed(LABELS.createJob, 1);
     check('Retry after rejection succeeds', (await badge(1)) === 'Funded');
 
     await as(2);
@@ -300,12 +310,12 @@ async function main() {
       FILE_HASH,
     );
     await page.click('#dialog-form [type=submit]');
-    await confirmed('Submit work', 0);
+    await confirmed(LABELS.submitWork, 0);
     await page.setInputFiles('#verify-file', FILE);
     await waitText('#verify-result', /matches/);
     check(
-      'Accept and submit work with a file hash; the file check matches',
-      (await badge(0)) === 'Submitted' && (await text('#job-detail')).includes(FILE_HASH),
+      'Accept and deliver work with a file hash; the file check matches',
+      (await badge(0)) === 'Delivered' && (await text('#job-detail')).includes(FILE_HASH),
     );
     await as(1);
     await act(0, 'approveWork');
@@ -322,10 +332,28 @@ async function main() {
       (await text('#credit')) === '0 ETH' && (await rpc.getBalance(accounts[2])) > before,
     );
 
+    await page.click('#tab-activity');
+    const listed = await page.locator('#transactions li').allInnerTexts();
+    await page.click('#copy-all');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const flow = ['createJob', 'acceptJob', 'submitWork', 'approveWork', 'withdraw'];
+    check(
+      'Activity lists every transaction with its full hash and copies the five flow hashes',
+      listed.length === 7 &&
+        listed.every((row) => /0x[0-9a-f]{64}/.test(row) || /rejected/.test(row)) &&
+        flow.every((m) =>
+          new RegExp(`^${LABELS[m]}${m === 'withdraw' ? '' : ' #0'}: 0x[0-9a-f]{64}$`, 'm').test(
+            copied,
+          ),
+        ),
+      copied,
+    );
+    await page.click('#tab-contracts');
+
     await as(1);
     await act(1, 'cancelJob');
     check(
-      'Client cancels a funded job and gets credit',
+      'Client cancels a funded contract and gets credit',
       (await badge(1)) === 'Cancelled' && (await text('#credit')) === '0.25 ETH',
     );
     await page.click('#withdraw');
@@ -436,14 +464,14 @@ async function main() {
     await shot('05-contract-refused.png');
     await page.uncheck('#show-all');
     check(
-      'Show all actions lets the contract itself refuse a stranger',
+      'Show all actions lets the escrow itself refuse a stranger',
       (await badge(job5)) === 'Resolved' && !(await page.locator('#action-approveWork').count()),
     );
     await page.selectOption('#filter', 'mine');
     const mine = await page.locator('.row').count();
     await page.selectOption('#filter', 'all');
     check(
-      'My jobs filter hides jobs without a role',
+      'My contracts filter hides contracts without a role',
       mine === 0 && (await page.locator('.row').count()) === 7,
     );
     await as(1);
@@ -451,12 +479,29 @@ async function main() {
     await page.click(`#job-${job7}`);
     wallet.silent = 4;
     await page.click('#action-cancelJob');
-    await waitText('#tx-status', /Cancel job #\d+: failed - .*Use Edit connection/);
+    await waitText('#tx-status', /Cancel contract #\d+: failed - .*Use Edit connection/);
     wallet.silent = null;
     check(
       'A silent MetaMask account switch never sends from another account',
       (await badge(job7)) === 'Funded',
     );
+
+    await page.click('#lang-lt');
+    await waitText('#create', /Nauja sutartis/);
+    check(
+      'Lithuanian language switches the interface',
+      (await page.getAttribute('html', 'lang')) === 'lt' &&
+        /Sutartys/.test(await page.innerText('.tabs')),
+    );
+    await shot('06-lithuanian.png');
+    await page.click('#lang-en');
+    await waitText('#create', /New contract/);
+    await page.click('#theme');
+    check(
+      'Theme button switches between dark and light',
+      (await page.getAttribute('html', 'data-theme')) === 'light',
+    );
+    await page.click('#theme');
 
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 800 });
@@ -466,7 +511,7 @@ async function main() {
     }
     await page.click('#create');
     const box = await page.locator('#modal').boundingBox();
-    check('New job dialog fits a 320px screen', box.x >= 0 && box.x + box.width <= 320);
+    check('New contract dialog fits a 320px screen', box.x >= 0 && box.x + box.width <= 320);
     await page.click('[data-action=close]');
     await page.setViewportSize({ width: 1280, height: 900 });
 
@@ -474,7 +519,7 @@ async function main() {
     await page.evaluate(() => window.__emit('chainChanged', '0x1'));
     await waitText('#problem', /not supported/);
     check(
-      'Unsupported network hides contract data and offers switching',
+      'Unsupported network hides escrow data and offers switching',
       (await page.locator('#switch-31337').isVisible()) &&
         (await page.locator('#job-0').count()) === 0,
     );
