@@ -370,11 +370,53 @@ async function vykdytiGasAnalize() {
   );
   fs.writeFileSync(path.join(rezultatuKatalogas, "gas.md"), eilutes.join("\n"));
 
-  console.table(santrauka.map(function (eilute) {
-    return { functionName: eilute.functionName, gasUsed: eilute.gasUsed.toString(), samples: eilute.samples };
-  }));
-  console.log(`${transakcijos.length} confirmed transactions; reports/latest/gas.json`);
-  console.log("eth_call returned job 0; state, balance, block and nonce remained unchanged.");
+  const BUSENOS = ["Funded", "InProgress", "Submitted", "Completed", "Cancelled", "Disputed", "Resolved"];
+  const eth = (wei) => `${ethers.formatEther(wei).replace(/\.0$/, "")} ETH`;
+  const eilute = (pavadinimas, reiksme) => console.log(`  ${pavadinimas.padEnd(20)}${reiksme}`);
+
+  console.log("gas matavimas");
+  eilute("Tinklas", network.name);
+  eilute("Chain ID", chainId);
+  eilute("Source commit", `${ataskaita.sourceCommit}${ataskaita.sourceDirty ? " (su neįrašytais pakeitimais)" : ""}`);
+  eilute("Scenarijai", scenarijai.length);
+  eilute("Transakcijos", transakcijos.length);
+
+  console.log("\ngasUsed – pirmojo kiekvienos funkcijos kvietimo kvito reikšmė, ne vidurkis ir ne gas limit.");
+  console.log("min ir max – visų tos funkcijos kvietimų (samples) ribos.\n");
+  console.log(`  ${"Funkcija".padEnd(20)}${"gasUsed".padStart(8)}${"samples".padStart(9)}${"min".padStart(8)}${"max".padStart(8)}  Pakeičiami duomenys`);
+  for (const funkcija of santrauka) {
+    console.log(`  ${funkcija.functionName.padEnd(20)}${String(funkcija.gasUsed).padStart(8)}${String(funkcija.samples).padStart(9)}` +
+      `${String(funkcija.minGasUsed).padStart(8)}${String(funkcija.maxGasUsed).padStart(8)}  ${funkcija.stateChanges}`);
+  }
+
+  console.log(`\nPirmojo createJob mokestis (tx ${pirmasKvietimas.transactionHash})`);
+  eilute("gasUsed", pirmasKvietimas.gasUsed);
+  eilute("effectiveGasPrice", `${pirmasKvietimas.effectiveGasPriceWei} wei (${ethers.formatUnits(pirmasKvietimas.effectiveGasPriceWei, "gwei")} gwei)`);
+  eilute("Mokestis", `${pirmasKvietimas.gasUsed} × ${pirmasKvietimas.effectiveGasPriceWei} wei = ${pirmasKvietimas.feeWei} wei (${eth(pirmasKvietimas.feeWei)})`);
+  eilute("Įmoka (value)", `${eth(pirmasKvietimas.valueWei)} – pervesta į sutartį, tai ne mokestis`);
+
+  const kvietimoDarboId = sutartis.interface.decodeFunctionData("getJob", kvietimoUzklausa.params[0].data)[0];
+  console.log(`\neth_call: getJob(${kvietimoDarboId})`);
+  eilute("Atsakymas", `darbas #${kvietimoDarboId}, state ${BUSENOS[Number(nuskaitytasDarbas.state)]}, amount ${eth(nuskaitytasDarbas.amount)}`);
+  const palyginimas = [
+    ["Blokas", BigInt(busenaPriesKvietima.blockNumber), BigInt(busenaPoKvietimo.blockNumber)],
+    ["Užsakovo nonce", BigInt(busenaPriesKvietima.clientNonce), BigInt(busenaPoKvietimo.clientNonce)],
+    ["Užsakovo balansas", eth(busenaPriesKvietima.clientBalanceWei), eth(busenaPoKvietimo.clientBalanceWei)],
+    [`Darbo #${kvietimoDarboId} state`, BUSENOS[Number(busenaPriesKvietima.job.state)], BUSENOS[Number(busenaPoKvietimo.job.state)]],
+    ["totalLocked", eth(busenaPriesKvietima.accounting.totalLockedWei), eth(busenaPoKvietimo.accounting.totalLockedWei)],
+    ["totalWithdrawable", eth(busenaPriesKvietima.accounting.totalWithdrawableWei), eth(busenaPoKvietimo.accounting.totalWithdrawableWei)],
+    ["Sutarties likutis", eth(busenaPriesKvietima.accounting.contractBalanceWei), eth(busenaPoKvietimo.accounting.contractBalanceWei)]
+  ];
+  console.log(`  ${"".padEnd(20)}${"Prieš".padEnd(30)}Po`);
+  for (const [pavadinimas, pries, po] of palyginimas) {
+    console.log(`  ${pavadinimas.padEnd(20)}${String(pries).padEnd(30)}${po}`);
+  }
+  const nonceNepakito = busenaPoKvietimo.clientNonce === busenaPriesKvietima.clientNonce;
+  const balansasNepakito = busenaPoKvietimo.clientBalanceWei === busenaPriesKvietima.clientBalanceWei;
+  eilute("Transakcija", nonceNepakito ? "nesukurta (nonce nepakito)" : "sukurta");
+  eilute("Tinklo mokestis", balansasNepakito ? "nesumokėtas (balansas nepakito)" : "sumokėtas");
+
+  console.log("\nVisi kvitai: reports/latest/gas.json, santrauka: reports/latest/gas.md");
 }
 
 vykdytiGasAnalize().catch(function (klaida) {
