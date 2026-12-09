@@ -196,8 +196,7 @@ Sutartis [`0x49a7b4b91a55adf0e6531136684ec7fdd6affc5d714d4e8b89cf9599b3dc839c` (
 
 | # | Funkcija | Paskyra | Įvykis | Transakcija |
 |---:|---|---|---|---|
-| 1 | `createJob` | Užsakovas | `JobCreated` | 
-0x49a7b4b91a55adf0e6531136684ec7fdd6affc5d714d4e8b89cf9599b3dc839c |
+| 1 | `createJob` | Užsakovas | `JobCreated` | 0x49a7b4b91a55adf0e6531136684ec7fdd6affc5d714d4e8b89cf9599b3dc839c |
 | 2 | `acceptJob` | Vykdytojas | `JobAccepted` | 0xde87e2f33d8ba4db9ee2c9c1a37f417b52eff0b9970c491c66c51c6c3f7482c5 |
 | 3 | `submitWork` | Vykdytojas | `WorkSubmitted` | 0x6f99a444b6afa03ecde5a2934c49318d813fed9199385f9dd58a7b549fdffd85 |
 | 4 | `approveWork` | Užsakovas | `JobCompleted` | 0x8470577e39684c36d70eabad5526a3c9e1a9660eedc17a182bbb4627d81b7997 |
