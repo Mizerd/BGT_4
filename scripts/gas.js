@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const { ethers, artifacts, network } = require("hardhat");
 
-const changes = {
+const funkcijuAprasai = {
   createJob: "Sukuria darbą, įrašo dalyvius, sumą ir terminus.",
   acceptJob: "Pakeičia darbo būseną į InProgress.",
   submitWork: "Įrašo rezultato maišą, peržiūros terminą ir būseną.",
@@ -20,238 +20,365 @@ const changes = {
   withdraw: "Sumažina balansą ir perveda ETH gavėjui."
 };
 
-function source(root) {
-  if (process.env.SOURCE_COMMIT) return { commit: process.env.SOURCE_COMMIT, dirty: false };
+const BUSENA_UZBAIGTAS = 3n;
+const BUSENA_ATSAUKTAS = 4n;
+const BUSENA_ISSPRESTAS = 6n;
+const DARBO_PAVADINIMAS = "Paslaugos testas";
+
+function vykdytiGitKomanda(argumentai, projektoKatalogas) {
+  return execFileSync("git", argumentai, { cwd: projektoKatalogas, encoding: "utf8", stdio: "pipe" }).trim();
+}
+
+// Versijų palyginimas kodą vykdo laikinoje kopijoje be Git, todėl commit perduoda per SOURCE_COMMIT.
+function gautiSaltinioVersija(projektoKatalogas) {
+  if (process.env.SOURCE_COMMIT) {
+    return { commit: process.env.SOURCE_COMMIT, dirty: false };
+  }
   try {
-    const run = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
-    return { commit: run(["rev-parse", "HEAD"]), dirty: run(["status", "--porcelain"]).length > 0 };
+    const commit = vykdytiGitKomanda(["rev-parse", "HEAD"], projektoKatalogas);
+    const pakeitimai = vykdytiGitKomanda(["status", "--porcelain"], projektoKatalogas);
+    return { commit, dirty: pakeitimai.length > 0 };
   } catch {
     return { commit: "unknown", dirty: true };
   }
 }
 
-function sha256(filename) {
-  return createHash("sha256").update(fs.readFileSync(filename)).digest("hex");
+function gautiFailoMaisa(failoKelias) {
+  return createHash("sha256").update(fs.readFileSync(failoKelias)).digest("hex");
 }
 
-function json(value) {
-  return JSON.stringify(value, (_, item) => typeof item === "bigint" ? item.toString() : item, 2);
+function parengtiJson(reiksme) {
+  return JSON.stringify(reiksme, function (_, laukas) {
+    if (typeof laukas === "bigint") return laukas.toString();
+    return laukas;
+  }, 2);
 }
 
-async function main() {
+async function vykdytiGasAnalize() {
   if (network.name !== "hardhat") {
     throw new Error("Gas analysis requires the isolated hardhat network; omit --network.");
   }
   const { chainId } = await ethers.provider.getNetwork();
   if (chainId !== 31337n) throw new Error("Gas analysis requires local chain 31337.");
 
-  const root = path.join(__dirname, "..");
-  const [client, freelancer, arbitrator] = await ethers.getSigners();
-  const fees = { maxFeePerGas: ethers.parseUnits("3", "gwei"), maxPriorityFeePerGas: ethers.parseUnits("1", "gwei") };
-  const genesis = await ethers.provider.getBlock(0);
-  let nextTimestamp = genesis.timestamp + 1;
-  await network.provider.send("evm_setNextBlockTimestamp", [nextTimestamp++]);
-  const factory = await ethers.getContractFactory("TrustEscrow", client);
-  const contract = await factory.deploy(fees);
-  const deployment = await contract.deploymentTransaction().wait();
-  assert.equal(deployment.status, 1);
-  const address = await contract.getAddress();
-  const artifact = await artifacts.readArtifact("TrustEscrow");
-  const build = await artifacts.getBuildInfo("contracts/TrustEscrow.sol:TrustEscrow");
-  const runtimeCode = await ethers.provider.getCode(address);
-  assert.equal(runtimeCode, artifact.deployedBytecode);
+  const projektoKatalogas = path.join(__dirname, "..");
+  const [uzsakovas, vykdytojas, arbitras] = await ethers.getSigners();
+  const transakcijosMokesciai = {
+    maxFeePerGas: ethers.parseUnits("3", "gwei"),
+    maxPriorityFeePerGas: ethers.parseUnits("1", "gwei")
+  };
 
-  const transactions = [];
-  const scenarios = [];
-  const amount = ethers.parseEther("0.01");
-  const reviewPeriod = 3600;
-  const deliveryPeriod = 86400;
+  // Kiekvienas blokas gauna žinomą laiką, todėl kvitai ir mokesčiai kartojasi.
+  const pradinisBlokas = await ethers.provider.getBlock(0);
+  let kitoBlokoLaikas = pradinisBlokas.timestamp + 1;
+  await network.provider.send("evm_setNextBlockTimestamp", [kitoBlokoLaikas]);
+  kitoBlokoLaikas++;
 
-  async function accounting() {
-    const locked = await contract.totalLocked();
-    const available = await contract.totalWithdrawable();
-    const actual = await ethers.provider.getBalance(address);
-    const clientCredit = await contract.balances(client.address);
-    const freelancerCredit = await contract.balances(freelancer.address);
-    const arbitratorCredit = await contract.balances(arbitrator.address);
-    assert.equal(actual, locked + available);
-    assert.equal(available, clientCredit + freelancerCredit + arbitratorCredit);
-    return { contractBalanceWei: actual, totalLockedWei: locked, totalWithdrawableWei: available };
+  const sutartiesGamykla = await ethers.getContractFactory("TrustEscrow", uzsakovas);
+  const sutartis = await sutartiesGamykla.deploy(transakcijosMokesciai);
+  const diegimoKvitas = await sutartis.deploymentTransaction().wait();
+  assert.equal(diegimoKvitas.status, 1);
+  const sutartiesAdresas = await sutartis.getAddress();
+  const sutartiesArtefaktas = await artifacts.readArtifact("TrustEscrow");
+  const kompiliavimoDuomenys = await artifacts.getBuildInfo("contracts/TrustEscrow.sol:TrustEscrow");
+  const idiegtasKodas = await ethers.provider.getCode(sutartiesAdresas);
+  assert.equal(idiegtasKodas, sutartiesArtefaktas.deployedBytecode);
+
+  const transakcijos = [];
+  const scenarijai = [];
+  const imoka = ethers.parseEther("0.01");
+  const perziurosLaikotarpis = 3600;
+  const pateikimoTrukme = 86400;
+
+  async function tikrintiApskaita() {
+    const uzrakintosLesos = await sutartis.totalLocked();
+    const atsiimamosLesos = await sutartis.totalWithdrawable();
+    const sutartiesLikutis = await ethers.provider.getBalance(sutartiesAdresas);
+    const uzsakovoKreditas = await sutartis.balances(uzsakovas.address);
+    const vykdytojoKreditas = await sutartis.balances(vykdytojas.address);
+    const arbitroKreditas = await sutartis.balances(arbitras.address);
+    assert.equal(sutartiesLikutis, uzrakintosLesos + atsiimamosLesos);
+    assert.equal(atsiimamosLesos, uzsakovoKreditas + vykdytojoKreditas + arbitroKreditas);
+    return {
+      contractBalanceWei: sutartiesLikutis,
+      totalLockedWei: uzrakintosLesos,
+      totalWithdrawableWei: atsiimamosLesos
+    };
   }
 
-  async function action(scenario, functionName, signer, args = [], value = 0n) {
-    await network.provider.send("evm_setNextBlockTimestamp", [nextTimestamp++]);
-    const tx = await contract.connect(signer)[functionName](...args, { ...fees, value });
-    const receipt = await tx.wait();
-    assert.equal(receipt.status, 1);
-    const rawReceipt = await network.provider.send("eth_getTransactionReceipt", [receipt.hash]);
-    assert.equal(rawReceipt.status, "0x1");
-    const gasUsed = BigInt(rawReceipt.gasUsed);
-    const effectiveGasPrice = BigInt(rawReceipt.effectiveGasPrice);
-    assert.equal(gasUsed, receipt.gasUsed);
-    assert.equal(effectiveGasPrice, receipt.gasPrice);
-    const block = await ethers.provider.getBlock(receipt.blockNumber);
-    assert.equal(block.timestamp, nextTimestamp - 1);
-    transactions.push({
-      scenario, functionName, arguments: args, from: signer.address,
-      transactionHash: receipt.hash, blockNumber: receipt.blockNumber, blockTimestamp: block.timestamp,
-      gasUsed, effectiveGasPriceWei: effectiveGasPrice, feeWei: gasUsed * effectiveGasPrice,
-      valueWei: tx.value, input: tx.data, stateChanges: changes[functionName],
-      accountingAfter: await accounting(), receipt: rawReceipt
+  async function vykdytiTransakcija(scenarijus, funkcija, siuntejas, argumentai = [], verte = 0n) {
+    await network.provider.send("evm_setNextBlockTimestamp", [kitoBlokoLaikas]);
+    kitoBlokoLaikas++;
+    const transakcija = await sutartis.connect(siuntejas)[funkcija](...argumentai, { ...transakcijosMokesciai, value: verte });
+    const kvitas = await transakcija.wait();
+    assert.equal(kvitas.status, 1);
+
+    // gasUsed imamas iš tikro mazgo kvito ir sutikrinamas su ethers rezultatu.
+    const rpcKvitas = await network.provider.send("eth_getTransactionReceipt", [kvitas.hash]);
+    assert.equal(rpcKvitas.status, "0x1");
+    const gasUsed = BigInt(rpcKvitas.gasUsed);
+    const effectiveGasPrice = BigInt(rpcKvitas.effectiveGasPrice);
+    assert.equal(gasUsed, kvitas.gasUsed);
+    assert.equal(effectiveGasPrice, kvitas.gasPrice);
+    const blokas = await ethers.provider.getBlock(kvitas.blockNumber);
+    assert.equal(blokas.timestamp, kitoBlokoLaikas - 1);
+
+    transakcijos.push({
+      scenario: scenarijus,
+      functionName: funkcija,
+      arguments: argumentai,
+      from: siuntejas.address,
+      transactionHash: kvitas.hash,
+      blockNumber: kvitas.blockNumber,
+      blockTimestamp: blokas.timestamp,
+      gasUsed,
+      effectiveGasPriceWei: effectiveGasPrice,
+      feeWei: gasUsed * effectiveGasPrice,
+      valueWei: transakcija.value,
+      input: transakcija.data,
+      stateChanges: funkcijuAprasai[funkcija],
+      accountingAfter: await tikrintiApskaita(),
+      receipt: rpcKvitas
     });
   }
 
-  const supported = Object.keys(changes).filter((name) => contract.interface.getFunction(name));
-  const scenarioNames = ["success", "cancellation", "arbitration", "delivery-timeout", "review-timeout", "arbitration-timeout"];
-  if (supported.includes("refundClient")) scenarioNames.push("freelancer-refund");
-
-  for (const scenario of scenarioNames) {
-    const jobId = await contract.jobCount();
-    const deliveryDeadline = nextTimestamp + deliveryPeriod;
-    const workHash = ethers.id(`${scenario}-result`);
-    await action(scenario, "createJob", client, [freelancer.address, arbitrator.address, "Paslaugos testas", deliveryDeadline, reviewPeriod], amount);
-    let clientShare = 0n;
-    let freelancerShare = amount;
-    let finalState = 3n;
-
-    if (scenario === "cancellation") {
-      await action(scenario, "cancelJob", client, [jobId]);
-      clientShare = amount;
-      freelancerShare = 0n;
-      finalState = 4n;
-    } else {
-      await action(scenario, "acceptJob", freelancer, [jobId]);
-      if (scenario === "delivery-timeout") {
-        nextTimestamp = deliveryDeadline + 1;
-        await action(scenario, "refundExpiredJob", client, [jobId]);
-        clientShare = amount;
-        freelancerShare = 0n;
-        finalState = 4n;
-      } else if (scenario === "freelancer-refund") {
-        await action(scenario, "refundClient", freelancer, [jobId]);
-        clientShare = amount;
-        freelancerShare = 0n;
-        finalState = 4n;
-      } else {
-        await action(scenario, "submitWork", freelancer, [jobId, workHash]);
-        if (scenario === "success") {
-          await action(scenario, "approveWork", client, [jobId]);
-        } else if (scenario === "review-timeout") {
-          nextTimestamp = Number((await contract.getJob(jobId)).reviewDeadline) + 1;
-          await action(scenario, "claimAfterDeadline", freelancer, [jobId]);
-        } else {
-          await action(scenario, "openDispute", client, [jobId]);
-          finalState = 6n;
-          if (scenario === "arbitration") {
-            freelancerShare = ethers.parseEther("0.006");
-            clientShare = amount - freelancerShare;
-            await action(scenario, "resolveDispute", arbitrator, [jobId, freelancerShare]);
-          } else {
-            freelancerShare = amount / 2n;
-            clientShare = amount - freelancerShare;
-            nextTimestamp = Number((await contract.getJob(jobId)).disputeDeadline) + 1;
-            await action(scenario, "expireDispute", freelancer, [jobId]);
-          }
-        }
-      }
-    }
-
-    assert.equal((await contract.getJob(jobId)).state, finalState);
-    assert.equal(await contract.balances(client.address), clientShare);
-    assert.equal(await contract.balances(freelancer.address), freelancerShare);
-    for (const signer of [client, freelancer]) {
-      const credit = await contract.balances(signer.address);
-      if (credit === 0n) continue;
-      const before = await ethers.provider.getBalance(signer.address);
-      await action(scenario, "withdraw", signer);
-      const after = await ethers.provider.getBalance(signer.address);
-      assert.equal(after - before + transactions.at(-1).feeWei, credit);
-    }
-    assert.equal((await accounting()).contractBalanceWei, 0n);
-    scenarios.push({ scenario, jobId, title: "Paslaugos testas", amountWei: amount, deliveryDeadline, reviewPeriod, workHash, finalState, clientShareWei: clientShare, freelancerShareWei: freelancerShare });
+  async function patvirtintiDarba(scenarijus, darboId, rezultatoMaisas) {
+    await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
+    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoMaisas]);
+    await vykdytiTransakcija(scenarijus, "approveWork", uzsakovas, [darboId]);
+    return { uzsakovoDalis: 0n, vykdytojoDalis: imoka, galutineBusena: BUSENA_UZBAIGTAS };
   }
 
-  const summary = supported.map((functionName) => {
-    const rows = transactions.filter((row) => row.functionName === functionName);
-    assert.ok(rows.length > 0);
-    const values = rows.map((row) => row.gasUsed);
-    return {
-      functionName, stateChanges: changes[functionName], samples: rows.length,
-      gasUsed: rows[0].gasUsed,
-      minGasUsed: values.reduce((a, b) => a < b ? a : b),
-      maxGasUsed: values.reduce((a, b) => a > b ? a : b),
-      transactionHash: rows[0].transactionHash
-    };
-  });
+  async function atsauktiDarba(scenarijus, darboId) {
+    await vykdytiTransakcija(scenarijus, "cancelJob", uzsakovas, [darboId]);
+    return { uzsakovoDalis: imoka, vykdytojoDalis: 0n, galutineBusena: BUSENA_ATSAUKTAS };
+  }
 
-  async function readSnapshot() {
+  async function issprestiGinca(scenarijus, darboId, rezultatoMaisas) {
+    await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
+    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoMaisas]);
+    await vykdytiTransakcija(scenarijus, "openDispute", uzsakovas, [darboId]);
+    const vykdytojoDalis = ethers.parseEther("0.006");
+    await vykdytiTransakcija(scenarijus, "resolveDispute", arbitras, [darboId, vykdytojoDalis]);
+    return { uzsakovoDalis: imoka - vykdytojoDalis, vykdytojoDalis, galutineBusena: BUSENA_ISSPRESTAS };
+  }
+
+  async function grazintiVeluojancioDarboImoka(scenarijus, darboId, pateikimoTerminas) {
+    await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
+    kitoBlokoLaikas = pateikimoTerminas + 1;
+    await vykdytiTransakcija(scenarijus, "refundExpiredJob", uzsakovas, [darboId]);
+    return { uzsakovoDalis: imoka, vykdytojoDalis: 0n, galutineBusena: BUSENA_ATSAUKTAS };
+  }
+
+  async function gautiAtlygiPoPerziuros(scenarijus, darboId, rezultatoMaisas) {
+    await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
+    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoMaisas]);
+    const darbas = await sutartis.getJob(darboId);
+    kitoBlokoLaikas = Number(darbas.reviewDeadline) + 1;
+    await vykdytiTransakcija(scenarijus, "claimAfterDeadline", vykdytojas, [darboId]);
+    return { uzsakovoDalis: 0n, vykdytojoDalis: imoka, galutineBusena: BUSENA_UZBAIGTAS };
+  }
+
+  async function uzbaigtiNeatsakytaGinca(scenarijus, darboId, rezultatoMaisas) {
+    await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
+    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoMaisas]);
+    await vykdytiTransakcija(scenarijus, "openDispute", uzsakovas, [darboId]);
+    const darbas = await sutartis.getJob(darboId);
+    kitoBlokoLaikas = Number(darbas.disputeDeadline) + 1;
+    await vykdytiTransakcija(scenarijus, "expireDispute", vykdytojas, [darboId]);
+    const vykdytojoDalis = imoka / 2n;
+    return { uzsakovoDalis: imoka - vykdytojoDalis, vykdytojoDalis, galutineBusena: BUSENA_ISSPRESTAS };
+  }
+
+  async function grazintiImokaVykdytojui(scenarijus, darboId) {
+    await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
+    await vykdytiTransakcija(scenarijus, "refundClient", vykdytojas, [darboId]);
+    return { uzsakovoDalis: imoka, vykdytojoDalis: 0n, galutineBusena: BUSENA_ATSAUKTAS };
+  }
+
+  async function vykdytiScenariju(scenarijus, darboId, rezultatoMaisas, pateikimoTerminas) {
+    if (scenarijus === "success") return patvirtintiDarba(scenarijus, darboId, rezultatoMaisas);
+    if (scenarijus === "cancellation") return atsauktiDarba(scenarijus, darboId);
+    if (scenarijus === "arbitration") return issprestiGinca(scenarijus, darboId, rezultatoMaisas);
+    if (scenarijus === "delivery-timeout") return grazintiVeluojancioDarboImoka(scenarijus, darboId, pateikimoTerminas);
+    if (scenarijus === "review-timeout") return gautiAtlygiPoPerziuros(scenarijus, darboId, rezultatoMaisas);
+    if (scenarijus === "arbitration-timeout") return uzbaigtiNeatsakytaGinca(scenarijus, darboId, rezultatoMaisas);
+    if (scenarijus === "freelancer-refund") return grazintiImokaVykdytojui(scenarijus, darboId);
+    throw new Error(`Nežinomas scenarijus: ${scenarijus}`);
+  }
+
+  async function atsiimtiLesas(scenarijus) {
+    for (const dalyvis of [uzsakovas, vykdytojas]) {
+      const kreditas = await sutartis.balances(dalyvis.address);
+      if (kreditas === 0n) continue;
+      const likutisPries = await ethers.provider.getBalance(dalyvis.address);
+      await vykdytiTransakcija(scenarijus, "withdraw", dalyvis);
+      const likutisPo = await ethers.provider.getBalance(dalyvis.address);
+      const mokestis = transakcijos[transakcijos.length - 1].feeWei;
+      assert.equal(likutisPo - likutisPries + mokestis, kreditas);
+    }
+  }
+
+  // v0.2 neturi refundClient, todėl palyginime matuojamos tik jos turimos funkcijos.
+  const palaikomosFunkcijos = Object.keys(funkcijuAprasai).filter(function (funkcija) {
+    return sutartis.interface.getFunction(funkcija) !== null;
+  });
+  const scenarijuPavadinimai = ["success", "cancellation", "arbitration", "delivery-timeout", "review-timeout", "arbitration-timeout"];
+  if (palaikomosFunkcijos.includes("refundClient")) scenarijuPavadinimai.push("freelancer-refund");
+
+  for (const scenarijus of scenarijuPavadinimai) {
+    const darboId = await sutartis.jobCount();
+    const pateikimoTerminas = kitoBlokoLaikas + pateikimoTrukme;
+    const rezultatoMaisas = ethers.id(`${scenarijus}-result`);
+    await vykdytiTransakcija(scenarijus, "createJob", uzsakovas,
+      [vykdytojas.address, arbitras.address, DARBO_PAVADINIMAS, pateikimoTerminas, perziurosLaikotarpis], imoka);
+
+    const rezultatas = await vykdytiScenariju(scenarijus, darboId, rezultatoMaisas, pateikimoTerminas);
+    assert.equal((await sutartis.getJob(darboId)).state, rezultatas.galutineBusena);
+    assert.equal(await sutartis.balances(uzsakovas.address), rezultatas.uzsakovoDalis);
+    assert.equal(await sutartis.balances(vykdytojas.address), rezultatas.vykdytojoDalis);
+    await atsiimtiLesas(scenarijus);
+    assert.equal((await tikrintiApskaita()).contractBalanceWei, 0n);
+
+    scenarijai.push({
+      scenario: scenarijus,
+      jobId: darboId,
+      title: DARBO_PAVADINIMAS,
+      amountWei: imoka,
+      deliveryDeadline: pateikimoTerminas,
+      reviewPeriod: perziurosLaikotarpis,
+      workHash: rezultatoMaisas,
+      finalState: rezultatas.galutineBusena,
+      clientShareWei: rezultatas.uzsakovoDalis,
+      freelancerShareWei: rezultatas.vykdytojoDalis
+    });
+  }
+
+  const santrauka = [];
+  for (const funkcija of palaikomosFunkcijos) {
+    const eilutes = transakcijos.filter(function (eilute) { return eilute.functionName === funkcija; });
+    assert.ok(eilutes.length > 0);
+    let maziausias = eilutes[0].gasUsed;
+    let didziausias = eilutes[0].gasUsed;
+    for (const eilute of eilutes) {
+      if (eilute.gasUsed < maziausias) maziausias = eilute.gasUsed;
+      if (eilute.gasUsed > didziausias) didziausias = eilute.gasUsed;
+    }
+    santrauka.push({
+      functionName: funkcija,
+      stateChanges: funkcijuAprasai[funkcija],
+      samples: eilutes.length,
+      gasUsed: eilutes[0].gasUsed,
+      minGasUsed: maziausias,
+      maxGasUsed: didziausias,
+      transactionHash: eilutes[0].transactionHash
+    });
+  }
+
+  async function gautiBusenosKopija() {
     return {
       blockNumber: await network.provider.send("eth_blockNumber"),
-      clientNonce: await network.provider.send("eth_getTransactionCount", [client.address, "latest"]),
-      clientBalanceWei: BigInt(await network.provider.send("eth_getBalance", [client.address, "latest"])),
-      job: (await contract.getJob(0)).toObject(),
-      accounting: await accounting()
+      clientNonce: await network.provider.send("eth_getTransactionCount", [uzsakovas.address, "latest"]),
+      clientBalanceWei: BigInt(await network.provider.send("eth_getBalance", [uzsakovas.address, "latest"])),
+      job: (await sutartis.getJob(0)).toObject(),
+      accounting: await tikrintiApskaita()
     };
   }
-  const beforeCall = await readSnapshot();
-  const callRequest = {
+
+  // eth_call tik skaito būseną: prieš ir po kvietimo viskas turi sutapti.
+  const busenaPriesKvietima = await gautiBusenosKopija();
+  const kvietimoUzklausa = {
     method: "eth_call",
-    params: [{ from: client.address, to: address, data: contract.interface.encodeFunctionData("getJob", [0]) }, "latest"]
+    params: [{
+      from: uzsakovas.address,
+      to: sutartiesAdresas,
+      data: sutartis.interface.encodeFunctionData("getJob", [0])
+    }, "latest"]
   };
-  const callResult = await network.provider.send(callRequest.method, callRequest.params);
-  const decoded = contract.interface.decodeFunctionResult("getJob", callResult)[0].toObject();
-  const afterCall = await readSnapshot();
-  assert.deepEqual(afterCall, beforeCall);
-  assert.deepEqual(decoded, beforeCall.job);
+  const kvietimoRezultatas = await network.provider.send(kvietimoUzklausa.method, kvietimoUzklausa.params);
+  const nuskaitytasDarbas = sutartis.interface.decodeFunctionResult("getJob", kvietimoRezultatas)[0].toObject();
+  const busenaPoKvietimo = await gautiBusenosKopija();
+  assert.deepEqual(busenaPoKvietimo, busenaPriesKvietima);
+  assert.deepEqual(nuskaitytasDarbas, busenaPriesKvietima.job);
 
-  const report = {
-    sourceCommit: source(root).commit,
-    sourceDirty: source(root).dirty,
-    sourceHash: sha256(path.join(root, "contracts", "TrustEscrow.sol")),
-    scriptHash: sha256(__filename),
-    network: network.name, chainId: Number(chainId), contractAddress: address,
-    initialTimestamp: genesis.timestamp, runtimeCodeHash: ethers.keccak256(runtimeCode),
-    compiler: { version: build.solcLongVersion, optimizer: build.input.settings.optimizer, evmVersion: build.input.settings.evmVersion },
+  const saltinioVersija = gautiSaltinioVersija(projektoKatalogas);
+  const kompiliatoriausNustatymai = kompiliavimoDuomenys.input.settings;
+  const ataskaita = {
+    sourceCommit: saltinioVersija.commit,
+    sourceDirty: saltinioVersija.dirty,
+    sourceHash: gautiFailoMaisa(path.join(projektoKatalogas, "contracts", "TrustEscrow.sol")),
+    scriptHash: gautiFailoMaisa(__filename),
+    network: network.name,
+    chainId: Number(chainId),
+    contractAddress: sutartiesAdresas,
+    initialTimestamp: pradinisBlokas.timestamp,
+    runtimeCodeHash: ethers.keccak256(idiegtasKodas),
+    compiler: {
+      version: kompiliavimoDuomenys.solcLongVersion,
+      optimizer: kompiliatoriausNustatymai.optimizer,
+      evmVersion: kompiliatoriausNustatymai.evmVersion
+    },
     tools: { node: process.version, hardhat: require("hardhat/package.json").version, ethers: ethers.version },
-    participants: { client: client.address, freelancer: freelancer.address, arbitrator: arbitrator.address },
-    transactionFees: { maxFeePerGasWei: fees.maxFeePerGas, maxPriorityFeePerGasWei: fees.maxPriorityFeePerGas },
-    deploymentReceipt: await network.provider.send("eth_getTransactionReceipt", [deployment.hash]),
-    scenarios, summary, transactions,
-    ethCall: { request: callRequest, result: callResult, decoded, before: beforeCall, after: afterCall, transactionCreated: false },
-    finalAccounting: await accounting()
+    participants: { client: uzsakovas.address, freelancer: vykdytojas.address, arbitrator: arbitras.address },
+    transactionFees: {
+      maxFeePerGasWei: transakcijosMokesciai.maxFeePerGas,
+      maxPriorityFeePerGasWei: transakcijosMokesciai.maxPriorityFeePerGas
+    },
+    deploymentReceipt: await network.provider.send("eth_getTransactionReceipt", [diegimoKvitas.hash]),
+    scenarios: scenarijai,
+    summary: santrauka,
+    transactions: transakcijos,
+    ethCall: {
+      request: kvietimoUzklausa,
+      result: kvietimoRezultatas,
+      decoded: nuskaitytasDarbas,
+      before: busenaPriesKvietima,
+      after: busenaPoKvietimo,
+      transactionCreated: false
+    },
+    finalAccounting: await tikrintiApskaita()
   };
 
-  const output = path.join(root, "reports", "latest");
-  fs.mkdirSync(output, { recursive: true });
-  fs.writeFileSync(path.join(output, "gas.json"), `${json(report)}\n`);
-  const example = transactions[0];
-  const markdown = [
+  const rezultatuKatalogas = path.join(projektoKatalogas, "reports", "latest");
+  fs.mkdirSync(rezultatuKatalogas, { recursive: true });
+  fs.writeFileSync(path.join(rezultatuKatalogas, "gas.json"), `${parengtiJson(ataskaita)}\n`);
+
+  const pirmasKvietimas = transakcijos[0];
+  const optimizatorius = kompiliatoriausNustatymai.optimizer.enabled ? kompiliatoriausNustatymai.optimizer.runs : "off";
+  const eilutes = [
     "# Vietinio gas matavimo rezultatai",
     "",
-    `Kodo commit: \`${report.sourceCommit}\`. Tinklas: Hardhat, chain ID ${chainId}.`,
-    `Solidity ${build.solcLongVersion}, optimizer ${build.input.settings.optimizer.enabled ? build.input.settings.optimizer.runs : "off"}, EVM ${build.input.settings.evmVersion}.`,
+    `Kodo commit: \`${ataskaita.sourceCommit}\`. Tinklas: Hardhat, chain ID ${chainId}.`,
+    `Solidity ${kompiliavimoDuomenys.solcLongVersion}, optimizer ${optimizatorius}, EVM ${kompiliatoriausNustatymai.evmVersion}.`,
     "",
     "Pirmas kiekvienos funkcijos patvirtintas kvietimas; visi kvitai ir pakartotinių kvietimų ribos pateikti gas.json.",
     "",
     "| Funkcija | Pakeičiami duomenys | gasUsed |",
-    "|---|---|---:|",
-    ...summary.map((row) => `| \`${row.functionName}\` | ${row.stateChanges} | ${row.gasUsed} |`),
+    "|---|---|---:|"
+  ];
+  for (const eilute of santrauka) {
+    eilutes.push(`| \`${eilute.functionName}\` | ${eilute.stateChanges} | ${eilute.gasUsed} |`);
+  }
+  eilutes.push(
     "",
-    `Pirmojo createJob mokestis: ${example.gasUsed} × ${example.effectiveGasPriceWei} wei = ${example.feeWei} wei (${ethers.formatEther(example.feeWei)} ETH).`,
-    `Atskirai į sutartį pervesta ${example.valueWei} wei (${ethers.formatEther(example.valueWei)} ETH).`,
+    `Pirmojo createJob mokestis: ${pirmasKvietimas.gasUsed} × ${pirmasKvietimas.effectiveGasPriceWei} wei = ${pirmasKvietimas.feeWei} wei (${ethers.formatEther(pirmasKvietimas.feeWei)} ETH).`,
+    `Atskirai į sutartį pervesta ${pirmasKvietimas.valueWei} wei (${ethers.formatEther(pirmasKvietimas.valueWei)} ETH).`,
     "",
-    `eth_call → getJob(0): būsena ${decoded.state}, pradinė įmoka ${decoded.amount} wei.`,
-    `Prieš ir po kvietimo sutampa blokas, paskyros nonce, piniginės balansas, darbo duomenys ir apskaita.`,
+    `eth_call → getJob(0): būsena ${nuskaitytasDarbas.state}, pradinė įmoka ${nuskaitytasDarbas.amount} wei.`,
+    "Prieš ir po kvietimo sutampa blokas, paskyros nonce, piniginės balansas, darbo duomenys ir apskaita.",
     "Kvietimas nesukūrė transakcijos ir nepaėmė tinklo transakcijos mokesčio; skaičiavimą atliko vietinis mazgas.",
     ""
-  ].join("\n");
-  fs.writeFileSync(path.join(output, "gas.md"), markdown);
-  console.table(summary.map(({ functionName, gasUsed, samples }) => ({ functionName, gasUsed: gasUsed.toString(), samples })));
-  console.log(`${transactions.length} confirmed transactions; reports/latest/gas.json`);
+  );
+  fs.writeFileSync(path.join(rezultatuKatalogas, "gas.md"), eilutes.join("\n"));
+
+  console.table(santrauka.map(function (eilute) {
+    return { functionName: eilute.functionName, gasUsed: eilute.gasUsed.toString(), samples: eilute.samples };
+  }));
+  console.log(`${transakcijos.length} confirmed transactions; reports/latest/gas.json`);
   console.log("eth_call returned job 0; state, balance, block and nonce remained unchanged.");
 }
 
-main().catch((error) => {
-  console.error(error.shortMessage || error.message);
+vykdytiGasAnalize().catch(function (klaida) {
+  console.error(klaida.shortMessage || klaida.message);
   process.exitCode = 1;
 });
