@@ -3,7 +3,7 @@
 Paslaugų apmokėjimas per Solidity sutartį. Užsakovas įneša ETH, vykdytojas pateikia
 darbo rezultatą, o mokėjimas atlaisvinamas po patvirtinimo arba ginčo sprendimo.
 Porinis projektas: sutartis, testai ir diegimo įrankiai (Rokas Smetonis) bei MetaMask
-DApp aplanke `frontend/` (Mykolas SKaisgiris, [7 skyrius](#7-dapp)).
+DApp aplanke `frontend/` (Mykolas Skaisgiris, [7 skyrius](#7-dapp)).
 
 ## 1. Problema ir modelis
 
