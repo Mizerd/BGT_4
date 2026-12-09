@@ -22,6 +22,7 @@ import {
   toAccount,
   walletState,
   connect,
+  reconnect,
   switchNetwork,
   openContract,
   readState,
@@ -81,7 +82,7 @@ function render() {
     )
     .join('');
   const account = state.account
-    ? `<span id="account" class="mono">${state.account}</span><span id="wallet-balance">${state.data ? formatEth(state.data.balance) + ' ETH' : ''}</span>`
+    ? `<span id="account" class="mono">${state.account}</span><span id="wallet-balance">${state.data ? formatEth(state.data.balance) + ' ETH' : ''}</span><button id="reconnect" data-action="reconnect">Edit connection</button>`
     : '<button id="connect" class="primary" data-action="connect">Connect MetaMask</button>';
   root.innerHTML = `<header class="bar"><h1>TrustEscrow</h1>${
     ethereum
@@ -160,7 +161,7 @@ function renderDetail(job) {
 }
 
 async function refresh() {
-  if (!state.contract) return;
+  if (!state.contract) return render();
   const id = ++readId;
   try {
     const data = await readState(state.contract, state.account);
@@ -388,6 +389,10 @@ document.addEventListener('click', async (event) => {
   try {
     if (action === 'connect') {
       state.account = await connect();
+      await refresh();
+    }
+    if (action === 'reconnect') {
+      Object.assign(state, await reconnect());
       await refresh();
     }
     if (action === 'switch') await switchNetwork(Number(chain));

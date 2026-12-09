@@ -171,6 +171,11 @@ export function validateJob(draft, account, now) {
 export function describeError(error) {
   if (error?.code === 'ACTION_REJECTED' || error?.code === 4001)
     return { state: 'rejected', text: 'Rejected in MetaMask.' };
+  if ((error?.error?.code ?? error?.code) === 4100)
+    return {
+      state: 'failed',
+      text: 'MetaMask has not given this site access to this account or network. Use Edit connection.',
+    };
   const name = error?.revert?.name;
   if (name)
     return { state: 'failed', text: ERRORS[name] ?? `The contract rejected the call (${name}).` };

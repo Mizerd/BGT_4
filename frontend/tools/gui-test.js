@@ -19,7 +19,7 @@ const FILE = {
 };
 const FILE_HASH = '0x' + createHash('sha256').update(FILE.buffer).digest('hex');
 
-// Test double for MetaMask (EIP-1193). Requests are answered in Node, so the page CSP stays stric
+// Test double for MetaMask (EIP-1193). Requests are answered in Node, so the page CSP stays strict.
 const PAGE_WALLET = `
 window.__seen = [];
 document.addEventListener('DOMContentLoaded', () => new MutationObserver(() => {
@@ -87,6 +87,10 @@ async function main() {
       const account = accounts[wallet.silent ?? wallet.index];
       if (method === 'eth_chainId') return { result: '0x' + wallet.chainId.toString(16) };
       if (method === 'eth_accounts') return { result: wallet.connected ? [account] : [] };
+      if (method === 'wallet_requestPermissions') {
+        wallet.connected = true;
+        return { result: [{ parentCapability: 'eth_accounts' }] };
+      }
       if (method === 'eth_requestAccounts') {
         wallet.connected = true;
         return { result: [account] };
@@ -494,6 +498,14 @@ async function main() {
       console.log('SKIP Sepolia read (no internet)');
     }
 
+    await page.click('#reconnect');
+    await page.waitForTimeout(300);
+    check(
+      'Edit connection asks MetaMask for permissions again',
+      wallet.calls.includes('wallet_requestPermissions') &&
+        (await page.locator('#account').isVisible()),
+    );
+
     wallet.connected = false;
     await page.evaluate(() => window.__emit('accountsChanged', []));
     await waitText('header', /Connect MetaMask/);
@@ -502,6 +514,17 @@ async function main() {
       await page.locator('#create').isDisabled(),
     );
 
+    wallet.chainId = 1;
+    await page.reload();
+    await page.waitForSelector('#problem');
+    await page.click('#connect');
+    await page.waitForSelector('#account');
+    check(
+      'Connect also works on an unsupported network',
+      await page.locator('#switch-31337').isVisible(),
+    );
+
+    wallet.chainId = 31337;
     const missing = await context.newPage();
     await missing.goto(await listen(emptyServer));
     await missing.waitForSelector('#problem');

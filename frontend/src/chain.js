@@ -20,6 +20,11 @@ export async function connect() {
   return toAccount(await ethereum.request({ method: 'eth_requestAccounts' }));
 }
 
+export async function reconnect() {
+  await ethereum.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
+  return walletState();
+}
+
 export async function switchNetwork(chainId) {
   const { params } = NETWORKS[chainId];
   try {
