@@ -18,10 +18,7 @@ contract TrustEscrow {
         State state;
     }
 
-    // Saugykloje užima 6 lizdus: 5 fiksuotus (0–4) ir pavadinimo lizdą (5).
-    // Ilgesnis nei 31 baito pavadinimas naudoja papildomus lizdus.
-    // createJob įrašo 4 iš jų: 0, 1, 2 ir pavadinimo; 3 ir 4 lieka nuliniai.
-    // getJob ir getJobs grąžina išplėstą Job struktūrą.
+    // Saugykloje 6 lizdai; createJob užpildo 0, 1, 2 ir pavadinimo lizdą.
     struct StoredJob {
         address client;
         uint64 deliveryDeadline;

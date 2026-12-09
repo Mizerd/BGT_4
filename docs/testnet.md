@@ -26,6 +26,10 @@ Adresas ir ABI sąsajai – [`deployments/11155111.json`](../deployments/1115511
 - `sourceHash` sutampa su `contracts/TrustEscrow.sol` commit `c2fbb75`, ABI – su
   `integration/TrustEscrow.abi.json`.
 
+Po diegimo `contracts/TrustEscrow.sol` pakeistas tik vienas komentaras, todėl
+`sourceHash` ir kompiliuoto kodo maiša nebesutampa su `main`. Sepolia diegimą
+tikrinti iš įdiegtos versijos: `git checkout c2fbb75 && npm run check:sepolia`.
+
 ## 1. Paruošimas
 
 Reikia Sepolia RPC adreso ir atskiros testinės piniginės su testiniu ETH.
