@@ -84,7 +84,7 @@ async function vykdytiDemonstracija() {
   if (!["hardhat", "localhost"].includes(network.name)) {
     throw new Error("Demonstraciją galima vykdyti tik vietiniame tinkle.");
   }
-  // Katalogas nenurodomas: demonstracija neperrašo sąsajos naudojamų diegimo duomenų.
+  // Be katalogo, kad demonstracija neperrašytų diegimo failo.
   const { sutartis, paskyros } = await idiegtiSutarti();
   const [uzsakovas, vykdytojas, arbitras, pasalinis] = paskyros;
   const imoka = ethers.parseEther("0.01");

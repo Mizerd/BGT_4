@@ -12,7 +12,7 @@ MONO = "SFMono-Regular, Consolas, Menlo, Liberation Mono, monospace"
 
 ACTOR = {"U": "#2563eb", "V": "#ea580c", "A": "#7c3aed", "S": "#334155", "UV": "#475569"}
 ACTOR_NAME = {"U": "Užsakovas", "V": "Vykdytojas", "A": "Arbitras", "S": "Sutartis"}
-# fill, border, text
+# užpildas, rėmelis, tekstas
 KIND = {
     "state": ("#f1f5f9", "#64748b", "#1e293b"),
     "next": ("#eff6ff", "#3b82f6", "#1e3a8a"),
@@ -56,11 +56,7 @@ def svg(w, h, body, title):
             + "\n".join(body) + "\n</svg>\n")
 
 
-# ---------------------------------------------------------------- sequence diagrams
-
 def sequence(fname, title, cols, steps, width):
-    """cols: {actor: x}. steps: list of ("msg", [...]) / ("note", text, kind) /
-    ("group", header, [(label, kind, steps)])."""
     bands, arrows, labels, notes, strips = [], [], [], [], []
     y = 112
 
@@ -221,8 +217,6 @@ sequence("seka-5-atsiemimas.svg", "2.5. Lėšų atsiėmimas", std, [
 ], 1000)
 
 
-# ---------------------------------------------------------------- state diagram
-
 def states(fname):
     W, H = 1000, 760
     cx, bw, bh = 520, 180, 52
@@ -236,7 +230,6 @@ def states(fname):
                      f'marker-end="url(#ah-g)"/>')
 
     def fn(x, y, parts, anchor="start"):
-        # parts: list of (text, actor) on one line; drawn as tspans
         fam = MONO
         sp = "".join(f'<tspan fill="{ACTOR[a]}">{escape(t)}</tspan>' for t, a in parts)
         labs.append(f'<text x="{x}" y="{y}" font-family="{fam}" font-size="14" font-weight="600" '
@@ -255,7 +248,6 @@ def states(fname):
         else:
             boxes.append(text(x + w / 2, y + h / 2 + 6, name, 16, tcol, weight="700"))
 
-    # start
     boxes.append(f'<circle cx="{cx}" cy="62" r="9" fill="#0f172a"/>')
     arrow(cx, 72, cx, rows["Funded"] - 2)
     fn(cx + 14, 101, [("createJob", "U")])
@@ -279,7 +271,6 @@ def states(fname):
             fn(cx + 14, mid - 4, lab[0])
             fn(cx + 14, mid + 14, lab[1])
 
-    # Completed on the right of Submitted
     cy_s = rows["Submitted"] + bh / 2
     comp_x = 800
     box("Completed", comp_x, rows["Submitted"] - 8, "complete", w=180, h=bh + 16, final=True,
@@ -289,7 +280,6 @@ def states(fname):
     fn(mid, cy_s - 28, [("approveWork", "U"), (" /", "UV")], anchor="middle")
     fn(mid, cy_s - 10, [("claimAfterDeadline", "V")], anchor="middle")
 
-    # Cancelled bar on the left
     bx, bwid = 30, 190
     top, bot = rows["Funded"] - 8, rows["Disputed"] + bh + 8
     fill, border, tcol = KIND["cancel"]
@@ -314,7 +304,6 @@ def states(fname):
             fn(mid, y - 28, lab[0], anchor="middle")
             fn(mid, y - 10, lab[1], anchor="middle")
 
-    # legend
     ly = 724
     items = [("Užsakovas", "U"), ("Vykdytojas", "V"), ("Arbitras", "A"), ("bet kuri šalis", "UV")]
     labs.append(text(30, ly, "Funkcijos spalva – kas ją kviečia:", 13, "#475569", anchor="start"))

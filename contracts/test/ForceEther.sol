@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 contract ForceEther {
-    // selfdestruct perveda ETH nekviesdamas gavėjo kodo, todėl sutartis jo neatmeta.
+    // selfdestruct perveda ETH nekviesdamas gavėjo kodo.
     constructor(address payable gavejas) payable {
         selfdestruct(gavejas);
     }

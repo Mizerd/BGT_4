@@ -66,7 +66,7 @@ describe("Saugomų laukų ribos", function () {
     await sukurtiDarba(bandymoDuomenys);
     await sukurtiDarba(bandymoDuomenys, { pavadinimas: ilgasPavadinimas });
 
-    // darbai yra 0 lizde, todėl darbo įrašas prasideda keccak256(darboId, 0).
+    // Darbo įrašas prasideda keccak256(darboId, 0).
     async function skaitytiLizda(lizdas) {
       const reiksme = await ethers.provider.getStorage(sutartiesAdresas, lizdas);
       return BigInt(reiksme);
@@ -85,7 +85,7 @@ describe("Saugomų laukų ribos", function () {
       expect(uzpildyti).to.deep.equal([true, true, true, false, false, true]);
     }
 
-    // Trumpas pavadinimas telpa 5 lizde, o 120 baitų pavadinimas – 4 atskiruose lizduose.
+    // Trumpas pavadinimas telpa 5 lizde, 120 baitų – užima 4 lizdus.
     const ilgoPavadinimoLizdas = gautiDarboPradzia(1n) + 5n;
     expect(await skaitytiLizda(ilgoPavadinimoLizdas)).to.equal(120n * 2n + 1n);
     const duomenuPradzia = BigInt(ethers.keccak256(ethers.toBeHex(ilgoPavadinimoLizdas, 32)));

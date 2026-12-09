@@ -21,7 +21,7 @@ function gautiSaltinioDuomenis(projektoKatalogas) {
     sourceCommit = vykdytiGitKomanda(["rev-parse", "HEAD"], projektoKatalogas);
     pakeistiFailai = vykdytiGitKomanda(["status", "--porcelain", "--untracked-files=no"], projektoKatalogas);
   } catch {
-    // ZIP kopijoje nėra Git istorijos, todėl versija pažymima kaip nežinoma.
+    // ZIP kopijoje nėra Git istorijos.
     return { sourceCommit: "unknown", sourceDirty: true, sourceHash };
   }
   return { sourceCommit, sourceDirty: pakeistiFailai.length > 0, sourceHash };
@@ -34,8 +34,7 @@ function issaugotiDiegimoDuomenis(diegimuKatalogas, diegimoDuomenys) {
   return failoKelias;
 }
 
-// Diegimo duomenys įrašomi tik tada, kai nurodytas katalogas.
-// Demonstracija katalogo nenurodo, todėl sąsajos naudojamas failas nepasikeičia.
+// Diegimo duomenys įrašomi tik nurodžius katalogą.
 async function idiegtiSutarti(diegimuKatalogas) {
   const arSepolia = network.name === "sepolia";
   if (arSepolia && (!process.env.SEPOLIA_RPC_URL || !process.env.SEPOLIA_PRIVATE_KEY)) {

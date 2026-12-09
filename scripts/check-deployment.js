@@ -63,5 +63,5 @@ if (require.main === module) {
   });
 }
 
-// checkDeployment – v0.2 ir v0.3 pavadinimas, paliktas suderinamumui.
+// Senas v0.2/v0.3 pavadinimas.
 module.exports = { tikrintiDiegima, checkDeployment: tikrintiDiegima };

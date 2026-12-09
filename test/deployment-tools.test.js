@@ -9,7 +9,7 @@ const diegimas = require("../scripts/deploy");
 
 const PROJEKTO_KATALOGAS = path.join(__dirname, "..");
 const VIETINIS_DIEGIMO_FAILAS = path.join(PROJEKTO_KATALOGAS, "deployments", "31337.json");
-// v0.2 patikra (versijų palyginimo bazė) visada skaito deployments/31337.json.
+// v0.2 patikra visada skaito deployments/31337.json.
 const arSenaPatikra = diegimoPatikra.tikrintiDiegima === undefined;
 
 function gautiSaltinioMaisa() {
@@ -153,7 +153,7 @@ describe("Diegimo duomenų išsaugojimas", function () {
     laikinasKatalogas = fs.mkdtempSync(path.join(os.tmpdir(), "trustescrow-diegimas-"));
     pradinisTurinys = nuskaitytiFaila(VIETINIS_DIEGIMO_FAILAS);
     if (pradinisTurinys === undefined) {
-      // Jei vietinio diegimo dar nėra, sukuriamas pavyzdinis failas ir po testų pašalinamas.
+      // Trūkstamas failas sukuriamas ir po testų pašalinamas.
       fs.mkdirSync(path.dirname(VIETINIS_DIEGIMO_FAILAS), { recursive: true });
       fs.writeFileSync(VIETINIS_DIEGIMO_FAILAS, "{\"contractName\":\"TrustEscrow\",\"pavyzdys\":true}\n");
       sukurtasPavyzdys = true;
@@ -176,7 +176,7 @@ describe("Diegimo duomenų išsaugojimas", function () {
       const { vykdytiDemonstracija } = require("../scripts/demo");
       await vykdytiTyliai(vykdytiDemonstracija);
     } else {
-      // v0.2 demonstracija diegė per deploy(), kuris visada įrašydavo failą.
+      // v0.2 deploy() visada įrašydavo failą.
       await vykdytiTyliai(diegimas.deploy);
     }
     assert.deepEqual(nuskaitytiFaila(VIETINIS_DIEGIMO_FAILAS), turinysPries);

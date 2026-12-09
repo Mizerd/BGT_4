@@ -72,8 +72,7 @@ function gautiPriklausomybes(katalogas) {
   return JSON.stringify(uzraktas);
 }
 
-// Lyginami faktiški Hardhat nustatymai, ne konfigūracijos failo tekstas:
-// failai gali skirtis formatavimu ar pavadinimais, o kompiliavimas ir tinklas – ne.
+// Lyginami efektyvūs Hardhat nustatymai, ne konfigūracijos failo tekstas.
 function gautiEfektyviusNustatymus(katalogas) {
   const skaitymoKodas = `
     const hre = require("hardhat");
@@ -117,7 +116,7 @@ function vykdytiTestus(katalogas, zyme, rezultatuKatalogas) {
     env: { ...process.env, HARDHAT_NETWORK: "hardhat", NO_COLOR: "1", FORCE_COLOR: "0" }
   });
 
-  // Laikino katalogo kelias pakeičiamas žyme, kad ataskaitos nepriklausytų nuo kompiuterio.
+  // Laikinas kelias keičiamas žyme, kad ataskaita nepriklausytų nuo kompiuterio.
   function sutvarkytiKelius(tekstas) {
     return String(tekstas || "").split(katalogas + path.sep).join(`${zyme}/`);
   }
@@ -209,7 +208,7 @@ function palygintiVersijas() {
       }
     }
 
-    // Abi versijos tikrinamos tuo pačiu naujos versijos testų rinkiniu.
+    // Abi versijos tikrinamos naujos versijos testais.
     for (const santykinisKelias of ["test", "contracts/test"]) {
       fs.rmSync(path.join(ankstesneVersija, santykinisKelias), { recursive: true, force: true });
       if (fs.existsSync(path.join(naujaVersija, santykinisKelias))) {

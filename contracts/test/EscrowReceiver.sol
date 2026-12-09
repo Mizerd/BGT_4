@@ -51,7 +51,7 @@ contract EscrowReceiver {
         escrow.withdraw();
     }
 
-    // Gavėjas gali atmesti ETH arba išmokos metu vieną kartą kviesti sutartį iš naujo.
+    // Testinis gavėjas: atmeta ETH arba išmokos metu kartą kviečia sutartį iš naujo.
     receive() external payable {
         if (rejectEther) revert ReceiverRejected();
         received += msg.value;

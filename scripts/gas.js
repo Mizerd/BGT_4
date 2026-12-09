@@ -29,7 +29,7 @@ function vykdytiGitKomanda(argumentai, projektoKatalogas) {
   return execFileSync("git", argumentai, { cwd: projektoKatalogas, encoding: "utf8", stdio: "pipe" }).trim();
 }
 
-// Versijų palyginimas kodą vykdo laikinoje kopijoje be Git, todėl commit perduoda per SOURCE_COMMIT.
+// Laikinoje kopijoje be Git commit gaunamas iš SOURCE_COMMIT.
 function gautiSaltinioVersija(projektoKatalogas) {
   if (process.env.SOURCE_COMMIT) {
     return { commit: process.env.SOURCE_COMMIT, dirty: false };
@@ -68,7 +68,7 @@ async function vykdytiGasAnalize() {
     maxPriorityFeePerGas: ethers.parseUnits("1", "gwei")
   };
 
-  // Kiekvienas blokas gauna žinomą laiką, todėl kvitai ir mokesčiai kartojasi.
+  // Fiksuotas bloko laikas, kad rezultatai kartotųsi.
   const pradinisBlokas = await ethers.provider.getBlock(0);
   let kitoBlokoLaikas = pradinisBlokas.timestamp + 1;
   await network.provider.send("evm_setNextBlockTimestamp", [kitoBlokoLaikas]);
@@ -113,7 +113,6 @@ async function vykdytiGasAnalize() {
     const kvitas = await transakcija.wait();
     assert.equal(kvitas.status, 1);
 
-    // gasUsed imamas iš tikro mazgo kvito ir sutikrinamas su ethers rezultatu.
     const rpcKvitas = await network.provider.send("eth_getTransactionReceipt", [kvitas.hash]);
     assert.equal(rpcKvitas.status, "0x1");
     const gasUsed = BigInt(rpcKvitas.gasUsed);
@@ -219,7 +218,7 @@ async function vykdytiGasAnalize() {
     }
   }
 
-  // v0.2 neturi refundClient, todėl palyginime matuojamos tik jos turimos funkcijos.
+  // v0.2 neturi refundClient.
   const palaikomosFunkcijos = Object.keys(funkcijuAprasai).filter(function (funkcija) {
     return sutartis.interface.getFunction(funkcija) !== null;
   });
@@ -285,7 +284,7 @@ async function vykdytiGasAnalize() {
     };
   }
 
-  // eth_call tik skaito būseną: prieš ir po kvietimo viskas turi sutapti.
+  // eth_call būsenos nekeičia.
   const busenaPriesKvietima = await gautiBusenosKopija();
   const kvietimoUzklausa = {
     method: "eth_call",
