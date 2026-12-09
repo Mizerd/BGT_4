@@ -1,168 +1,182 @@
-// UI hints only; the contract is the authorization layer.
 export const ETH = 10n ** 18n;
-export const MAX_UINT256 = (1n << 256n) - 1n;
-export const ZERO = '0x' + '0'.repeat(40);
+export const MAX_AMOUNT = (1n << 96n) - 1n;
 export const ZERO_HASH = '0x' + '0'.repeat(64);
-export const LABELS = [
+export const STATES = [
   'Funded',
   'In progress',
-  'In review',
+  'Submitted',
   'Completed',
   'Cancelled',
-  'In dispute',
+  'Disputed',
   'Resolved',
 ];
 export const ROLES = {
   client: 'Client',
   freelancer: 'Freelancer',
   arbitrator: 'Arbitrator',
-  outsider: 'Observer',
-  disconnected: 'Not connected',
+  outsider: 'No role',
 };
-export const isAddress = (v) =>
-  typeof v === 'string' && /^0x[\da-fA-F]{40}$/.test(v);
+
+export const NETWORKS = {
+  31337: {
+    name: 'Hardhat Local',
+    explorer: '',
+    params: {
+      chainId: '0x7a69',
+      chainName: 'Hardhat Local',
+      nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+      rpcUrls: ['http://127.0.0.1:8545'],
+    },
+  },
+  11155111: {
+    name: 'Sepolia',
+    explorer: 'https://sepolia.etherscan.io',
+    params: { chainId: '0xaa36a7' },
+  },
+};
+
+export const LABELS = {
+  createJob: 'Create job',
+  acceptJob: 'Accept job',
+  submitWork: 'Submit work',
+  approveWork: 'Approve work',
+  cancelJob: 'Cancel job',
+  refundClient: 'Refund client',
+  refundExpiredJob: 'Refund after deadline',
+  claimAfterDeadline: 'Claim payment',
+  openDispute: 'Open dispute',
+  resolveDispute: 'Resolve dispute',
+  expireDispute: 'Split expired dispute',
+  withdraw: 'Withdraw',
+};
+
+export const ERRORS = {
+  JobNotFound: 'The job does not exist.',
+  InvalidParticipants: 'Client, freelancer and arbitrator must be three different addresses.',
+  InvalidTitle: 'The title must be 1-120 bytes.',
+  InvalidAmount: 'The deposit must be more than 0.',
+  InvalidDeadline: 'The delivery deadline must be in the future and within 365 days.',
+  InvalidReviewPeriod: 'The review period must be from 1 second to 30 days.',
+  Unauthorized: 'This account is not allowed to do this.',
+  InvalidState: 'The job is not in the right state for this action.',
+  DeadlinePassed: 'The deadline for this action has passed.',
+  DeadlineNotReached: 'The deadline has not been reached yet.',
+  InvalidWorkHash: 'The work hash must be a non-zero 32-byte value.',
+  InvalidAllocation: 'The freelancer amount is larger than the deposit.',
+  NothingToWithdraw: 'There is nothing to withdraw.',
+  TransferFailed: 'The ETH transfer failed.',
+  ReentrantCall: 'A withdrawal is already running.',
+  InvalidPageSize: 'Invalid page size.',
+};
+
+export const isAddress = (value) => typeof value === 'string' && /^0x[\da-fA-F]{40}$/.test(value);
+
 export const sameAddress = (a, b) =>
   isAddress(a) && isAddress(b) && a.toLowerCase() === b.toLowerCase();
+
 export const titleBytes = (value) => new TextEncoder().encode(value).length;
-export const validHash = (value) =>
-  /^0x[\da-fA-F]{64}$/.test(value) && value.toLowerCase() !== ZERO_HASH;
+
+export const validHash = (value) => /^0x[\da-fA-F]{64}$/.test(value) && value !== ZERO_HASH;
+
+export const txLink = (chainId, hash) =>
+  NETWORKS[chainId]?.explorer ? `${NETWORKS[chainId].explorer}/tx/${hash}` : '';
+
 export function parseEth(input) {
-  if (typeof input !== 'string' || !/^\d+(?:\.\d{1,18})?$/.test(input.trim()))
-    throw new Error(
-      'Use an ETH decimal with a dot and at most 18 decimal places.',
-    );
-  const [whole, fraction = ''] = input.trim().split('.');
-  const result = BigInt(whole) * ETH + BigInt(fraction.padEnd(18, '0'));
-  if (result > MAX_UINT256) throw new Error('Amount exceeds uint256.');
-  return result;
+  const text = String(input).trim();
+  if (!/^\d+(\.\d{1,18})?$/.test(text))
+    throw new Error('Enter an ETH amount like 0.5 (max 18 decimals).');
+  const [whole, fraction = ''] = text.split('.');
+  return BigInt(whole) * ETH + BigInt(fraction.padEnd(18, '0'));
 }
+
 export function formatEth(value) {
-  const n = BigInt(value);
-  if (n < 0n) throw new Error('Negative balance.');
-  const fraction = (n % ETH).toString().padStart(18, '0').replace(/0+$/, '');
-  return `${n / ETH}${fraction ? '.' + fraction : ''}`;
+  const wei = BigInt(value);
+  const fraction = (wei % ETH).toString().padStart(18, '0').replace(/0+$/, '');
+  return `${wei / ETH}${fraction ? '.' + fraction : ''}`;
 }
+
 export function roleOf(job, account) {
-  if (!isAddress(account)) return 'disconnected';
   return (
-    ['client', 'freelancer', 'arbitrator'].find((role) =>
-      sameAddress(job[role], account),
-    ) ?? 'outsider'
+    ['client', 'freelancer', 'arbitrator'].find((role) => sameAddress(job[role], account)) ??
+    'outsider'
   );
 }
+
 export function actionsFor(job, account, now) {
-  const role = roleOf(job, account),
-    result = [];
-  const add = (method, label, enabled, detail) =>
-    result.push({
-      method,
-      label,
-      enabled,
-      detail,
-    });
-  const deliveryOpen = now <= job.deliveryDeadline,
-    reviewOpen = now <= job.reviewDeadline;
-  if (job.state === 0 && role === 'client')
-    add(
-      'cancelJob',
-      'Cancel job',
-      true,
-      'Return the deposit to your withdrawable credit.',
-    );
+  const role = roleOf(job, account);
+  const party = role === 'client' || role === 'freelancer';
+  const beforeDelivery = now <= job.deliveryDeadline;
+  const beforeReview = now <= job.reviewDeadline;
+  const beforeArbitration = now <= job.disputeDeadline;
+  const actions = [];
+  const add = (method, enabled, note) => actions.push({ method, enabled, note });
+  if (job.state === 0 && role === 'client') add('cancelJob', true);
   if (job.state === 0 && role === 'freelancer')
-    add(
-      'acceptJob',
-      'Accept job',
-      deliveryOpen,
-      deliveryOpen
-        ? 'Accept the agreed scope and begin work.'
-        : 'The delivery deadline has passed.',
-    );
+    add('acceptJob', beforeDelivery, 'The delivery deadline has passed.');
   if (job.state === 1 && role === 'freelancer')
-    add(
-      'submitWork',
-      'Submit work',
-      deliveryOpen,
-      deliveryOpen
-        ? 'Record a non-zero bytes32 result hash.'
-        : 'The delivery deadline has passed.',
-    );
+    add('submitWork', beforeDelivery, 'The delivery deadline has passed.');
   if (job.state === 1 && role === 'client')
-    add(
-      'refundExpiredJob',
-      'Request refund',
-      !deliveryOpen,
-      deliveryOpen
-        ? 'Available after the delivery deadline.'
-        : 'Move the expired deposit to your withdrawable credit.',
-    );
-  if (job.state === 2 && role === 'client')
-    add(
-      'approveWork',
-      'Approve & release',
-      true,
-      'Credit the full deposit to the freelancer. Withdrawal is separate.',
-    );
-  if (job.state === 2 && ['client', 'freelancer'].includes(role))
-    add(
-      'openDispute',
-      'Open dispute',
-      reviewOpen,
-      reviewOpen
-        ? 'Ask the appointed arbitrator to allocate the deposit.'
-        : 'The review window has closed.',
-    );
+    add('refundExpiredJob', !beforeDelivery, 'Refund is available after the delivery deadline.');
+  if (job.state === 2 && role === 'client') add('approveWork', true);
+  if (job.state === 2 && party) add('openDispute', beforeReview, 'The review period has ended.');
   if (job.state === 2 && role === 'freelancer')
-    add(
-      'claimAfterDeadline',
-      'Claim payment',
-      !reviewOpen,
-      reviewOpen
-        ? 'Available after the review deadline.'
-        : 'Move the deposit to your withdrawable credit.',
-    );
+    add('claimAfterDeadline', !beforeReview, 'Payment can be claimed after the review deadline.');
   if (job.state === 5 && role === 'arbitrator')
+    add('resolveDispute', beforeArbitration, 'The 7-day arbitration period has ended.');
+  if (job.state === 5 && party)
     add(
-      'resolveDispute',
-      'Resolve dispute',
-      true,
-      'Allocate between 0 and the full deposit to the freelancer.',
+      'expireDispute',
+      !beforeArbitration,
+      'Available if the arbitrator does not decide within 7 days.',
     );
-  return result;
+  if ([0, 1, 2, 5].includes(job.state) && role === 'freelancer') add('refundClient', true);
+  return actions;
 }
-export function validateDraft(draft, account, now) {
+
+export function validateJob(draft, account, now) {
   const errors = {};
-  if (!isAddress(account) || sameAddress(account, ZERO))
-    errors.account = 'Connect a valid client account.';
-  for (const role of ['freelancer', 'arbitrator'])
-    if (!isAddress(draft[role]) || sameAddress(draft[role], ZERO))
-      errors[role] =
-        'Enter a non-zero Ethereum address (0x + 40 hex characters).';
-  if (!errors.freelancer && !errors.arbitrator && new Set([account, draft.freelancer, draft.arbitrator].map((x) => String(x).toLowerCase())).size !== 3)
-    errors.arbitrator =
-      'Client, freelancer and arbitrator must be different addresses.';
-  if (!draft.title?.trim() || titleBytes(draft.title.trim()) > 120)
-    errors.title = 'Use 1-120 UTF-8 bytes for the job title.';
-  try {
-    if (parseEth(draft.amount) === 0n)
-      errors.amount = 'The deposit must be greater than zero.';
-  } catch (e) {
-    errors.amount = e.message;
+  for (const role of ['freelancer', 'arbitrator']) {
+    if (!isAddress(draft[role]) || /^0x0{40}$/.test(draft[role]))
+      errors[role] = 'Enter a non-zero address (0x + 40 hex characters).';
   }
-  try {
-    if (!/^\d+$/.test(String(draft.deliveryDeadline))) throw new Error();
-    const deadline = BigInt(draft.deliveryDeadline);
-    if (deadline <= now || deadline - now > 365n * 86400n) throw new Error();
-  } catch {
-    errors.deliveryDeadline =
-      'Choose a future deadline within 365 days of the chain timestamp.';
+  if (
+    !errors.freelancer &&
+    !errors.arbitrator &&
+    new Set([account, draft.freelancer, draft.arbitrator].map((a) => a.toLowerCase())).size < 3
+  ) {
+    errors.arbitrator = 'Client, freelancer and arbitrator must be different addresses.';
   }
+  const bytes = titleBytes(draft.title.trim());
+  if (bytes === 0 || bytes > 120) errors.title = 'The title must be 1-120 bytes.';
   try {
-    if (!/^\d+$/.test(String(draft.reviewPeriod))) throw new Error();
-    const period = BigInt(draft.reviewPeriod);
-    if (period < 1n || period > 2592000n) throw new Error();
-  } catch {
-    errors.reviewPeriod = 'Use 1-2,592,000 whole seconds (at most 30 days).';
+    const amount = parseEth(draft.amount);
+    if (amount === 0n || amount > MAX_AMOUNT)
+      errors.amount = 'The deposit must be more than 0 and less than 2^96 wei.';
+  } catch (error) {
+    errors.amount = error.message;
+  }
+  const deadline = BigInt(draft.deliveryDeadline || 0);
+  if (deadline <= now || deadline - now > 365n * 86400n)
+    errors.deliveryDeadline = 'Choose a time after the current chain time and within 365 days.';
+  if (
+    !/^\d+$/.test(draft.reviewPeriod) ||
+    BigInt(draft.reviewPeriod) < 1n ||
+    BigInt(draft.reviewPeriod) > 30n * 86400n
+  ) {
+    errors.reviewPeriod = 'Use 1 to 2592000 seconds (30 days).';
   }
   return errors;
+}
+
+export function describeError(error) {
+  if (error?.code === 'ACTION_REJECTED' || error?.code === 4001)
+    return { state: 'rejected', text: 'Rejected in MetaMask.' };
+  const name = error?.revert?.name;
+  if (name)
+    return { state: 'failed', text: ERRORS[name] ?? `The contract rejected the call (${name}).` };
+  if (error?.code === 'INSUFFICIENT_FUNDS')
+    return { state: 'failed', text: 'Not enough ETH for the amount and gas.' };
+  if (error?.code === 'CALL_EXCEPTION')
+    return { state: 'failed', text: 'The contract rejected the call.' };
+  return { state: 'failed', text: error?.shortMessage ?? error?.message ?? String(error) };
 }

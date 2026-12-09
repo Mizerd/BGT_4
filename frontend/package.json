@@ -1,16 +1,18 @@
 {
-  "name": "trustescrow-student2",
+  "name": "trustescrow-dapp",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "TrustEscrow Student 2 frontend; no runtime npm dependencies",
+  "description": "TrustEscrow DApp: MetaMask, Hardhat Local and Sepolia",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js",
     "test": "node tools/run-tests.js",
     "check": "node tools/check-syntax.js"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
   }
 }
