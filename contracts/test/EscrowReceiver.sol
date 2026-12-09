@@ -18,39 +18,40 @@ contract EscrowReceiver {
     uint256 public observedWithdrawable;
     uint256 public observedLocked;
 
-    constructor(address escrowAddress) {
-        escrow = TrustEscrow(escrowAddress);
+    constructor(address sutartiesAdresas) {
+        escrow = TrustEscrow(sutartiesAdresas);
     }
 
-    function configure(bool reject, bytes calldata callback, bool bubble) external {
-        rejectEther = reject;
-        callbackData = callback;
-        bubbleFailure = bubble;
+    function configure(bool atmestiEther, bytes calldata atgalinisKvietimas, bool perduotiKlaida) external {
+        rejectEther = atmestiEther;
+        callbackData = atgalinisKvietimas;
+        bubbleFailure = perduotiKlaida;
         callbackAttempted = false;
         callbackSucceeded = false;
         delete callbackResult;
     }
 
-    function createJob(address freelancer, address arbitrator, uint256 deadline) external payable {
-        escrow.createJob{value: msg.value}(freelancer, arbitrator, "Receiver job", deadline, 300);
+    function createJob(address vykdytojas, address arbitras, uint256 pateikimoTerminas) external payable {
+        escrow.createJob{value: msg.value}(vykdytojas, arbitras, "Receiver job", pateikimoTerminas, 300);
     }
 
-    function acceptJob(uint256 jobId) external {
-        escrow.acceptJob(jobId);
+    function acceptJob(uint256 darboId) external {
+        escrow.acceptJob(darboId);
     }
 
-    function submitWork(uint256 jobId, bytes32 workHash) external {
-        escrow.submitWork(jobId, workHash);
+    function submitWork(uint256 darboId, bytes32 rezultatoMaisas) external {
+        escrow.submitWork(darboId, rezultatoMaisas);
     }
 
-    function cancelJob(uint256 jobId) external {
-        escrow.cancelJob(jobId);
+    function cancelJob(uint256 darboId) external {
+        escrow.cancelJob(darboId);
     }
 
     function withdraw() external {
         escrow.withdraw();
     }
 
+    // Gavėjas gali atmesti ETH arba išmokos metu vieną kartą kviesti sutartį iš naujo.
     receive() external payable {
         if (rejectEther) revert ReceiverRejected();
         received += msg.value;

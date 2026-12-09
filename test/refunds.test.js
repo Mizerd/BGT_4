@@ -6,11 +6,11 @@ describe("Vykdytojo grąžinimas", function () {
   let bandymoDuomenys;
   beforeEach(async function () { bandymoDuomenys = await paruostiBandymoDuomenis(); });
 
-  async function refundWithCredit(id) {
+  async function grazintiImokaUzsakovui(darboId) {
     const { sutartis, uzsakovas, vykdytojas, imoka } = bandymoDuomenys;
-    await expect(sutartis.connect(vykdytojas).refundClient(id))
-      .to.emit(sutartis, "ClientRefunded").withArgs(id, vykdytojas.address, imoka);
-    expect((await sutartis.getJob(id)).state).to.equal(Busena.Atsauktas);
+    await expect(sutartis.connect(vykdytojas).refundClient(darboId))
+      .to.emit(sutartis, "ClientRefunded").withArgs(darboId, vykdytojas.address, imoka);
+    expect((await sutartis.getJob(darboId)).state).to.equal(Busena.Atsauktas);
     expect(await sutartis.balances(uzsakovas.address)).to.equal(imoka);
     expect(await sutartis.balances(vykdytojas.address)).to.equal(0n);
     expect(await sutartis.totalLocked()).to.equal(0n);
@@ -18,87 +18,87 @@ describe("Vykdytojo grąžinimas", function () {
   }
 
   it("leidžia vykdytojui atsisakyti dar nepriimto darbo", async function () {
-    const { darboId: id } = await sukurtiDarba(bandymoDuomenys);
-    await refundWithCredit(id);
+    const { darboId } = await sukurtiDarba(bandymoDuomenys);
+    await grazintiImokaUzsakovui(darboId);
   });
 
   it("grąžina priimto darbo įmoką nelaukiant darbo termino", async function () {
     const { sutartis, uzsakovas, vykdytojas, imoka } = bandymoDuomenys;
-    const { darboId: id } = await sukurtiDarba(bandymoDuomenys);
-    await sutartis.connect(vykdytojas).acceptJob(id);
-    await refundWithCredit(id);
+    const { darboId } = await sukurtiDarba(bandymoDuomenys);
+    await sutartis.connect(vykdytojas).acceptJob(darboId);
+    await grazintiImokaUzsakovui(darboId);
     await expect(sutartis.connect(uzsakovas).withdraw())
       .to.changeEtherBalances([sutartis, uzsakovas], [-imoka, imoka]);
   });
 
   it("leidžia grąžinti įmoką po pateikimo ir ginčo metu", async function () {
-    const submitted = await sukurtiIrPateiktiDarba(bandymoDuomenys);
-    await refundWithCredit(submitted);
+    const pateiktoDarboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    await grazintiImokaUzsakovui(pateiktoDarboId);
 
     bandymoDuomenys = await paruostiBandymoDuomenis();
-    const disputed = await sukurtiIrPateiktiDarba(bandymoDuomenys);
-    await bandymoDuomenys.sutartis.connect(bandymoDuomenys.uzsakovas).openDispute(disputed);
-    await refundWithCredit(disputed);
+    const gincijamoDarboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    await bandymoDuomenys.sutartis.connect(bandymoDuomenys.uzsakovas).openDispute(gincijamoDarboId);
+    await grazintiImokaUzsakovui(gincijamoDarboId);
   });
 
   it("leidžia grąžinti įmoką ir pasibaigus terminams", async function () {
     const { sutartis, uzsakovas } = bandymoDuomenys;
-    const id = await sukurtiIrPateiktiDarba(bandymoDuomenys);
-    await sutartis.connect(uzsakovas).openDispute(id);
-    const { disputeDeadline } = await sutartis.getJob(id);
+    const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    await sutartis.connect(uzsakovas).openDispute(darboId);
+    const { disputeDeadline } = await sutartis.getJob(darboId);
     await nustatytiKitoBlokoLaika(disputeDeadline + 1n);
-    await refundWithCredit(id);
+    await grazintiImokaUzsakovui(darboId);
   });
 
   it("grąžinimą gali inicijuoti tik to darbo vykdytojas", async function () {
     const { sutartis, uzsakovas, arbitras, pasalinis } = bandymoDuomenys;
-    const id = await sukurtiIrPateiktiDarba(bandymoDuomenys);
-    for (const account of [uzsakovas, arbitras, pasalinis]) {
-      const before = await gautiBusenosKopija(bandymoDuomenys, id);
-      await expect(sutartis.connect(account).refundClient(id))
+    const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    for (const paskyra of [uzsakovas, arbitras, pasalinis]) {
+      const busenaPries = await gautiBusenosKopija(bandymoDuomenys, darboId);
+      await expect(sutartis.connect(paskyra).refundClient(darboId))
         .to.be.revertedWithCustomError(sutartis, "Unauthorized");
-      expect(await gautiBusenosKopija(bandymoDuomenys, id)).to.deep.equal(before);
+      expect(await gautiBusenosKopija(bandymoDuomenys, darboId)).to.deep.equal(busenaPries);
     }
   });
 
-  for (const finalState of ["Completed", "Cancelled", "Resolved"]) {
-    it(`būsena ${finalState} nebeleidžia grąžinti įmokos`, async function () {
+  for (const galutineBusena of ["Completed", "Cancelled", "Resolved"]) {
+    it(`būsena ${galutineBusena} nebeleidžia grąžinti įmokos`, async function () {
       const { sutartis, uzsakovas, vykdytojas, arbitras, imoka } = bandymoDuomenys;
-      const id = await sukurtiIrPateiktiDarba(bandymoDuomenys);
-      if (finalState === "Completed") await sutartis.connect(uzsakovas).approveWork(id);
-      if (finalState === "Cancelled") await sutartis.connect(vykdytojas).refundClient(id);
-      if (finalState === "Resolved") {
-        await sutartis.connect(uzsakovas).openDispute(id);
-        await sutartis.connect(arbitras).resolveDispute(id, imoka);
+      const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+      if (galutineBusena === "Completed") await sutartis.connect(uzsakovas).approveWork(darboId);
+      if (galutineBusena === "Cancelled") await sutartis.connect(vykdytojas).refundClient(darboId);
+      if (galutineBusena === "Resolved") {
+        await sutartis.connect(uzsakovas).openDispute(darboId);
+        await sutartis.connect(arbitras).resolveDispute(darboId, imoka);
       }
-      const before = await gautiBusenosKopija(bandymoDuomenys, id);
-      await expect(sutartis.connect(vykdytojas).refundClient(id))
+      const busenaPries = await gautiBusenosKopija(bandymoDuomenys, darboId);
+      await expect(sutartis.connect(vykdytojas).refundClient(darboId))
         .to.be.revertedWithCustomError(sutartis, "InvalidState");
-      expect(await gautiBusenosKopija(bandymoDuomenys, id)).to.deep.equal(before);
+      expect(await gautiBusenosKopija(bandymoDuomenys, darboId)).to.deep.equal(busenaPries);
     });
   }
 
   it("po grąžinimo arbitras ir vykdytojas nebegali perskirstyti įmokos", async function () {
     const { sutartis, uzsakovas, vykdytojas, arbitras, imoka } = bandymoDuomenys;
-    const id = await sukurtiIrPateiktiDarba(bandymoDuomenys);
-    await sutartis.connect(uzsakovas).openDispute(id);
-    await sutartis.connect(vykdytojas).refundClient(id);
-    const before = await gautiBusenosKopija(bandymoDuomenys, id);
-    await expect(sutartis.connect(arbitras).resolveDispute(id, imoka))
+    const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
+    await sutartis.connect(uzsakovas).openDispute(darboId);
+    await sutartis.connect(vykdytojas).refundClient(darboId);
+    const busenaPries = await gautiBusenosKopija(bandymoDuomenys, darboId);
+    await expect(sutartis.connect(arbitras).resolveDispute(darboId, imoka))
       .to.be.revertedWithCustomError(sutartis, "InvalidState");
-    await expect(sutartis.connect(vykdytojas).claimAfterDeadline(id))
+    await expect(sutartis.connect(vykdytojas).claimAfterDeadline(darboId))
       .to.be.revertedWithCustomError(sutartis, "InvalidState");
-    expect(await gautiBusenosKopija(bandymoDuomenys, id)).to.deep.equal(before);
+    expect(await gautiBusenosKopija(bandymoDuomenys, darboId)).to.deep.equal(busenaPries);
   });
 
   it("nepaliečia kito to paties vykdytojo darbo", async function () {
     const { sutartis, uzsakovas, vykdytojas, imoka } = bandymoDuomenys;
-    const first = await sukurtiDarba(bandymoDuomenys);
-    const second = await sukurtiDarba(bandymoDuomenys, { pavadinimas: "Antra paslauga", imoka: imoka * 2n });
-    await sutartis.connect(vykdytojas).acceptJob(second.darboId);
-    const untouched = await sutartis.getJob(second.darboId);
-    await sutartis.connect(vykdytojas).refundClient(first.darboId);
-    expect(await sutartis.getJob(second.darboId)).to.deep.equal(untouched);
+    const pirmasDarbas = await sukurtiDarba(bandymoDuomenys);
+    const antrasDarbas = await sukurtiDarba(bandymoDuomenys, { pavadinimas: "Antra paslauga", imoka: imoka * 2n });
+    await sutartis.connect(vykdytojas).acceptJob(antrasDarbas.darboId);
+    const antrasDarbasPries = await sutartis.getJob(antrasDarbas.darboId);
+    await sutartis.connect(vykdytojas).refundClient(pirmasDarbas.darboId);
+    expect(await sutartis.getJob(antrasDarbas.darboId)).to.deep.equal(antrasDarbasPries);
     expect(await sutartis.totalLocked()).to.equal(imoka * 2n);
     expect(await sutartis.balances(uzsakovas.address)).to.equal(imoka);
     expect(await ethers.provider.getBalance(await sutartis.getAddress())).to.equal(imoka * 3n);
