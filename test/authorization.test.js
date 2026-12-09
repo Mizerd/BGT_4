@@ -20,10 +20,10 @@ describe("Teisių atskyrimas", function () {
   });
 
   it("užsakovas ir arbitras negali pateikti rezultato", async function () {
-    const { sutartis, uzsakovas, vykdytojas, arbitras, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, arbitras, rezultatoHash } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
     await sutartis.connect(vykdytojas).acceptJob(darboId);
-    await tikrintiNeleistinasPaskyras(darboId, [uzsakovas, arbitras], paskyra => sutartis.connect(paskyra).submitWork(darboId, rezultatoMaisas));
+    await tikrintiNeleistinasPaskyras(darboId, [uzsakovas, arbitras], paskyra => sutartis.connect(paskyra).submitWork(darboId, rezultatoHash));
   });
 
   it("vykdytojas ir arbitras negali patvirtinti atlygio", async function () {
@@ -69,11 +69,11 @@ describe("Teisių atskyrimas", function () {
   });
 
   it("arbitras negauna teisių spręsti svetimo ginčo", async function () {
-    const { sutartis, uzsakovas, vykdytojas, arbitras, pasalinis, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, arbitras, pasalinis, rezultatoHash } = bandymoDuomenys;
     const pirmasDarbas = await sukurtiDarba(bandymoDuomenys);
     const antrasDarbas = await sukurtiDarba(bandymoDuomenys, { arbitras: pasalinis });
     await sutartis.connect(vykdytojas).acceptJob(antrasDarbas.darboId);
-    await sutartis.connect(vykdytojas).submitWork(antrasDarbas.darboId, rezultatoMaisas);
+    await sutartis.connect(vykdytojas).submitWork(antrasDarbas.darboId, rezultatoHash);
     await sutartis.connect(uzsakovas).openDispute(antrasDarbas.darboId);
     const pirmasDarbasPries = await gautiBusenosKopija(bandymoDuomenys, pirmasDarbas.darboId);
     await tikrintiNeleistinasPaskyras(antrasDarbas.darboId, [arbitras], paskyra => sutartis.connect(paskyra).resolveDispute(antrasDarbas.darboId, 0n));
@@ -81,10 +81,10 @@ describe("Teisių atskyrimas", function () {
   });
 
   it("sutarties diegėjas neturi išskirtinių teisių kitų užsakovų darbams", async function () {
-    const { sutartis, uzsakovas, vykdytojas, pasalinis, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, pasalinis, rezultatoHash } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys, { uzsakovas: pasalinis });
     await sutartis.connect(vykdytojas).acceptJob(darboId);
-    await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+    await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash);
     await tikrintiNeleistinasPaskyras(darboId, [uzsakovas], paskyra => sutartis.connect(paskyra).approveWork(darboId));
   });
 });

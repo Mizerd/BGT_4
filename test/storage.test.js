@@ -36,14 +36,14 @@ describe("Saugomų laukų ribos", function () {
   });
 
   it("išsaugo visus terminus ir būsenas tiksliomis reikšmėmis", async function () {
-    const { sutartis, uzsakovas, vykdytojas, arbitras, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, arbitras, rezultatoHash } = bandymoDuomenys;
     const dabartinisLaikas = BigInt((await ethers.provider.getBlock("latest")).timestamp);
     const pateikimoTerminas = dabartinisLaikas + 365n * 24n * 3600n;
     const perziurosLaikotarpis = 30n * 24n * 3600n;
     const { darboId } = await sukurtiDarba(bandymoDuomenys, { pateikimoTerminas, perziurosLaikotarpis });
     await sutartis.connect(vykdytojas).acceptJob(darboId);
     await nustatytiKitoBlokoLaika(pateikimoTerminas);
-    await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+    await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash);
     await sutartis.connect(uzsakovas).openDispute(darboId);
 
     const darbas = await sutartis.getJob(darboId);
@@ -55,7 +55,7 @@ describe("Saugomų laukų ribos", function () {
     expect(darbas.reviewPeriod).to.equal(perziurosLaikotarpis);
     expect(darbas.reviewDeadline).to.equal(pateikimoTerminas + perziurosLaikotarpis);
     expect(darbas.disputeDeadline).to.equal(pateikimoTerminas + 1n + 7n * 24n * 3600n);
-    expect(darbas.workHash).to.equal(rezultatoMaisas);
+    expect(darbas.workHash).to.equal(rezultatoHash);
     expect(darbas.state).to.equal(Busena.Gincijamas);
   });
 

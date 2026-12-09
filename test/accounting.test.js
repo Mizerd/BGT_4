@@ -19,7 +19,7 @@ describe("Kelių darbų apskaita", function () {
   }
 
   it("atsiėmimai nepaliečia kito darbo įmokos", async function () {
-    const { sutartis, uzsakovas, vykdytojas, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, rezultatoHash } = bandymoDuomenys;
     const pirmasDarbas = await sukurtiDarba(bandymoDuomenys, { imoka: 17n });
     const aktyvusDarbas = await sukurtiDarba(bandymoDuomenys, { imoka: 29n });
     const atsauktasDarbas = await sukurtiDarba(bandymoDuomenys, { imoka: 43n });
@@ -28,7 +28,7 @@ describe("Kelių darbų apskaita", function () {
     await tikrintiBendraApskaita(89n, 0n);
 
     await sutartis.connect(vykdytojas).acceptJob(pirmasDarbas.darboId);
-    await sutartis.connect(vykdytojas).submitWork(pirmasDarbas.darboId, rezultatoMaisas);
+    await sutartis.connect(vykdytojas).submitWork(pirmasDarbas.darboId, rezultatoHash);
     await sutartis.connect(uzsakovas).approveWork(pirmasDarbas.darboId);
     await sutartis.connect(uzsakovas).cancelJob(atsauktasDarbas.darboId);
     await tikrintiBendraApskaita(29n, 60n);
@@ -43,14 +43,14 @@ describe("Kelių darbų apskaita", function () {
   });
 
   it("sudeda to paties adreso grąžą ir kito darbo atlygį", async function () {
-    const { sutartis, uzsakovas, vykdytojas, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, rezultatoHash } = bandymoDuomenys;
     const atsauktasDarbas = await sukurtiDarba(bandymoDuomenys, { imoka: 41n });
     const uzbaigtasDarbas = await sukurtiDarba(bandymoDuomenys, {
       uzsakovas: vykdytojas, vykdytojas: uzsakovas, imoka: 73n
     });
     await sutartis.connect(uzsakovas).cancelJob(atsauktasDarbas.darboId);
     await sutartis.connect(uzsakovas).acceptJob(uzbaigtasDarbas.darboId);
-    await sutartis.connect(uzsakovas).submitWork(uzbaigtasDarbas.darboId, rezultatoMaisas);
+    await sutartis.connect(uzsakovas).submitWork(uzbaigtasDarbas.darboId, rezultatoHash);
     await sutartis.connect(vykdytojas).approveWork(uzbaigtasDarbas.darboId);
 
     expect(await sutartis.balances(uzsakovas.address)).to.equal(114n);
@@ -62,11 +62,11 @@ describe("Kelių darbų apskaita", function () {
   });
 
   it("arbitras gali skirti visą vieno wei įmoką bet kuriai šaliai", async function () {
-    const { sutartis, uzsakovas, vykdytojas, arbitras, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, arbitras, rezultatoHash } = bandymoDuomenys;
     for (const vykdytojoDalis of [0n, 1n]) {
       const { darboId } = await sukurtiDarba(bandymoDuomenys, { imoka: 1n });
       await sutartis.connect(vykdytojas).acceptJob(darboId);
-      await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+      await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash);
       await sutartis.connect(uzsakovas).openDispute(darboId);
       await sutartis.connect(arbitras).resolveDispute(darboId, vykdytojoDalis);
     }
@@ -80,12 +80,12 @@ describe("Kelių darbų apskaita", function () {
   });
 
   it("atskirai išmoka pavėluoto darbo grąžą ir neperžiūrėto darbo atlygį", async function () {
-    const { sutartis, uzsakovas, vykdytojas, pateikimoTerminas, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, pateikimoTerminas, rezultatoHash } = bandymoDuomenys;
     const veluojantisDarbas = await sukurtiDarba(bandymoDuomenys, { imoka: 13n });
     const pateiktasDarbas = await sukurtiDarba(bandymoDuomenys, { imoka: 19n });
     await sutartis.connect(vykdytojas).acceptJob(veluojantisDarbas.darboId);
     await sutartis.connect(vykdytojas).acceptJob(pateiktasDarbas.darboId);
-    await sutartis.connect(vykdytojas).submitWork(pateiktasDarbas.darboId, rezultatoMaisas);
+    await sutartis.connect(vykdytojas).submitWork(pateiktasDarbas.darboId, rezultatoHash);
     await nustatytiKitoBlokoLaika(pateikimoTerminas + 1n);
     await sutartis.connect(vykdytojas).claimAfterDeadline(pateiktasDarbas.darboId);
     await tikrintiBendraApskaita(13n, 19n);
@@ -108,12 +108,12 @@ describe("Kelių darbų apskaita", function () {
   });
 
   it("bendras vykdytojas vienu atsiėmimu gauna skirtingų užsakovų mokėjimus", async function () {
-    const { sutartis, uzsakovas, vykdytojas, pasalinis, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, pasalinis, rezultatoHash } = bandymoDuomenys;
     const pirmasDarbas = await sukurtiDarba(bandymoDuomenys, { imoka: 31n });
     const antrasDarbas = await sukurtiDarba(bandymoDuomenys, { uzsakovas: pasalinis, imoka: 37n });
     for (const darboId of [pirmasDarbas.darboId, antrasDarbas.darboId]) {
       await sutartis.connect(vykdytojas).acceptJob(darboId);
-      await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+      await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash);
     }
     await sutartis.connect(uzsakovas).approveWork(pirmasDarbas.darboId);
     await sutartis.connect(pasalinis).approveWork(antrasDarbas.darboId);

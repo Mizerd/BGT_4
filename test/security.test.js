@@ -7,7 +7,7 @@ describe("Lėšų gavėjo elgsena", function () {
   beforeEach(async function () { bandymoDuomenys = await paruostiBandymoDuomenis(); });
 
   async function paruostiGavejaSuAtlygiu(imoka = 17n) {
-    const { sutartis, uzsakovas, arbitras, pateikimoTerminas, perziurosLaikotarpis, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, arbitras, pateikimoTerminas, perziurosLaikotarpis, rezultatoHash } = bandymoDuomenys;
     const gavejas = await ethers.deployContract("EscrowReceiver", [await sutartis.getAddress()]);
     await gavejas.waitForDeployment();
     const darboId = await sutartis.jobCount();
@@ -16,7 +16,7 @@ describe("Lėšų gavėjo elgsena", function () {
       perziurosLaikotarpis, { value: imoka }
     );
     await gavejas.acceptJob(darboId);
-    await gavejas.submitWork(darboId, rezultatoMaisas);
+    await gavejas.submitWork(darboId, rezultatoHash);
     await sutartis.connect(uzsakovas).approveWork(darboId);
     return { gavejas, darboId, imoka };
   }
@@ -137,12 +137,12 @@ describe("Lėšų gavėjo elgsena", function () {
   });
 
   it("teisėtas atgalinis patvirtinimas išsaugo kito gavėjo mokėjimą", async function () {
-    const { sutartis, vykdytojas, arbitras, pateikimoTerminas, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, vykdytojas, arbitras, pateikimoTerminas, rezultatoHash } = bandymoDuomenys;
     const gavejas = await paruostiGavejaSuGrazintinaImoka();
     const kitoDarboId = await sutartis.jobCount();
     await gavejas.createJob(vykdytojas.address, arbitras.address, pateikimoTerminas, { value: 31n });
     await sutartis.connect(vykdytojas).acceptJob(kitoDarboId);
-    await sutartis.connect(vykdytojas).submitWork(kitoDarboId, rezultatoMaisas);
+    await sutartis.connect(vykdytojas).submitWork(kitoDarboId, rezultatoHash);
     await gavejas.configure(false, sutartis.interface.encodeFunctionData("approveWork", [kitoDarboId]), false);
     await gavejas.withdraw();
 

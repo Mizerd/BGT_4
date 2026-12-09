@@ -35,18 +35,18 @@ describe("Paslaugos eiga", function () {
   });
 
   it("patvirtina darbą ir perveda tik atsiimant lėšas", async function () {
-    const { sutartis, uzsakovas, vykdytojas, imoka, rezultatoMaisas, perziurosLaikotarpis } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, imoka, rezultatoHash, perziurosLaikotarpis } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
     await expect(sutartis.connect(vykdytojas).acceptJob(darboId))
       .to.emit(sutartis, "JobAccepted").withArgs(darboId, vykdytojas.address);
     expect((await sutartis.getJob(darboId)).state).to.equal(Busena.Vykdomas);
 
-    const pateikimoTransakcija = await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+    const pateikimoTransakcija = await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash);
     const kvitas = await pateikimoTransakcija.wait();
     const blokas = await ethers.provider.getBlock(kvitas.blockNumber);
     const perziurosTerminas = BigInt(blokas.timestamp) + perziurosLaikotarpis;
     await expect(pateikimoTransakcija).to.emit(sutartis, "WorkSubmitted")
-      .withArgs(darboId, vykdytojas.address, rezultatoMaisas, perziurosTerminas);
+      .withArgs(darboId, vykdytojas.address, rezultatoHash, perziurosTerminas);
     expect((await sutartis.getJob(darboId)).state).to.equal(Busena.Pateiktas);
 
     await expect(sutartis.connect(uzsakovas).approveWork(darboId))

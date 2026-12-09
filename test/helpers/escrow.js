@@ -24,7 +24,7 @@ async function paruostiBandymoDuomenis() {
     pateikimoTerminas: dabartinisLaikas + 3600n,
     perziurosLaikotarpis: 300n,
     pavadinimas: "Dizaino paslauga",
-    rezultatoMaisas: ethers.keccak256(ethers.toUtf8Bytes("Pateiktas darbo rezultatas"))
+    rezultatoHash: ethers.keccak256(ethers.toUtf8Bytes("Pateiktas darbo rezultatas"))
   };
 }
 
@@ -45,10 +45,10 @@ async function sukurtiDarba(bandymoDuomenys, pakeitimai = {}) {
 }
 
 async function sukurtiIrPateiktiDarba(bandymoDuomenys) {
-  const { sutartis, vykdytojas, rezultatoMaisas } = bandymoDuomenys;
+  const { sutartis, vykdytojas, rezultatoHash } = bandymoDuomenys;
   const { darboId } = await sukurtiDarba(bandymoDuomenys);
   await sutartis.connect(vykdytojas).acceptJob(darboId);
-  await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+  await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash);
   return darboId;
 }
 

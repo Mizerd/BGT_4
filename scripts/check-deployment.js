@@ -25,9 +25,9 @@ async function tikrintiDiegima(failoKelias) {
   if (idiegtasKodas === "0x") throw new Error("No contract at this address; redeploy after resetting the local node.");
 
   const sutartiesArtefaktas = await artifacts.readArtifact("TrustEscrow");
-  const laukiamaKodoMaisa = ethers.keccak256(sutartiesArtefaktas.deployedBytecode);
-  const idiegtoKodoMaisa = ethers.keccak256(idiegtasKodas);
-  if (idiegtoKodoMaisa !== laukiamaKodoMaisa || diegimoDuomenys.runtimeCodeHash !== laukiamaKodoMaisa) {
+  const laukiamaKodoHash = ethers.keccak256(sutartiesArtefaktas.deployedBytecode);
+  const idiegtoKodoHash = ethers.keccak256(idiegtasKodas);
+  if (idiegtoKodoHash !== laukiamaKodoHash || diegimoDuomenys.runtimeCodeHash !== laukiamaKodoHash) {
     throw new Error("Contract code is outdated; compile, redeploy and refresh the DApp metadata.");
   }
   if (JSON.stringify(diegimoDuomenys.abi) !== JSON.stringify(sutartiesArtefaktas.abi)) {
@@ -35,8 +35,8 @@ async function tikrintiDiegima(failoKelias) {
   }
 
   const sutartiesKodas = fs.readFileSync(path.join(PROJEKTO_KATALOGAS, "contracts", "TrustEscrow.sol"));
-  const saltinioMaisa = createHash("sha256").update(sutartiesKodas).digest("hex");
-  if (diegimoDuomenys.sourceHash !== saltinioMaisa) {
+  const saltinioHash = createHash("sha256").update(sutartiesKodas).digest("hex");
+  if (diegimoDuomenys.sourceHash !== saltinioHash) {
     throw new Error("The saved source hash differs from the current Solidity source.");
   }
 

@@ -8,7 +8,7 @@ const { ethers, artifacts, network } = require("hardhat");
 const funkcijuAprasai = {
   createJob: "Sukuria darbą, įrašo dalyvius, sumą ir terminus.",
   acceptJob: "Pakeičia darbo būseną į InProgress.",
-  submitWork: "Įrašo rezultato maišą, peržiūros terminą ir būseną.",
+  submitWork: "Įrašo rezultato hash, peržiūros terminą ir būseną.",
   approveWork: "Atlaisvina įmoką ir priskiria vykdytojo balansui.",
   cancelJob: "Atšaukia darbą ir priskiria grąžą užsakovui.",
   refundClient: "Vykdytojas atsisako darbo ir priskiria grąžą užsakovui.",
@@ -43,7 +43,7 @@ function gautiSaltinioVersija(projektoKatalogas) {
   }
 }
 
-function gautiFailoMaisa(failoKelias) {
+function gautiFailoHash(failoKelias) {
   return createHash("sha256").update(fs.readFileSync(failoKelias)).digest("hex");
 }
 
@@ -141,9 +141,9 @@ async function vykdytiGasAnalize() {
     });
   }
 
-  async function patvirtintiDarba(scenarijus, darboId, rezultatoMaisas) {
+  async function patvirtintiDarba(scenarijus, darboId, rezultatoHash) {
     await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
-    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoMaisas]);
+    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoHash]);
     await vykdytiTransakcija(scenarijus, "approveWork", uzsakovas, [darboId]);
     return { uzsakovoDalis: 0n, vykdytojoDalis: imoka, galutineBusena: BUSENA_UZBAIGTAS };
   }
@@ -153,9 +153,9 @@ async function vykdytiGasAnalize() {
     return { uzsakovoDalis: imoka, vykdytojoDalis: 0n, galutineBusena: BUSENA_ATSAUKTAS };
   }
 
-  async function issprestiGinca(scenarijus, darboId, rezultatoMaisas) {
+  async function issprestiGinca(scenarijus, darboId, rezultatoHash) {
     await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
-    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoMaisas]);
+    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoHash]);
     await vykdytiTransakcija(scenarijus, "openDispute", uzsakovas, [darboId]);
     const vykdytojoDalis = ethers.parseEther("0.006");
     await vykdytiTransakcija(scenarijus, "resolveDispute", arbitras, [darboId, vykdytojoDalis]);
@@ -169,18 +169,18 @@ async function vykdytiGasAnalize() {
     return { uzsakovoDalis: imoka, vykdytojoDalis: 0n, galutineBusena: BUSENA_ATSAUKTAS };
   }
 
-  async function gautiAtlygiPoPerziuros(scenarijus, darboId, rezultatoMaisas) {
+  async function gautiAtlygiPoPerziuros(scenarijus, darboId, rezultatoHash) {
     await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
-    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoMaisas]);
+    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoHash]);
     const darbas = await sutartis.getJob(darboId);
     kitoBlokoLaikas = Number(darbas.reviewDeadline) + 1;
     await vykdytiTransakcija(scenarijus, "claimAfterDeadline", vykdytojas, [darboId]);
     return { uzsakovoDalis: 0n, vykdytojoDalis: imoka, galutineBusena: BUSENA_UZBAIGTAS };
   }
 
-  async function uzbaigtiNeatsakytaGinca(scenarijus, darboId, rezultatoMaisas) {
+  async function uzbaigtiNeatsakytaGinca(scenarijus, darboId, rezultatoHash) {
     await vykdytiTransakcija(scenarijus, "acceptJob", vykdytojas, [darboId]);
-    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoMaisas]);
+    await vykdytiTransakcija(scenarijus, "submitWork", vykdytojas, [darboId, rezultatoHash]);
     await vykdytiTransakcija(scenarijus, "openDispute", uzsakovas, [darboId]);
     const darbas = await sutartis.getJob(darboId);
     kitoBlokoLaikas = Number(darbas.disputeDeadline) + 1;
@@ -195,13 +195,13 @@ async function vykdytiGasAnalize() {
     return { uzsakovoDalis: imoka, vykdytojoDalis: 0n, galutineBusena: BUSENA_ATSAUKTAS };
   }
 
-  async function vykdytiScenariju(scenarijus, darboId, rezultatoMaisas, pateikimoTerminas) {
-    if (scenarijus === "success") return patvirtintiDarba(scenarijus, darboId, rezultatoMaisas);
+  async function vykdytiScenariju(scenarijus, darboId, rezultatoHash, pateikimoTerminas) {
+    if (scenarijus === "success") return patvirtintiDarba(scenarijus, darboId, rezultatoHash);
     if (scenarijus === "cancellation") return atsauktiDarba(scenarijus, darboId);
-    if (scenarijus === "arbitration") return issprestiGinca(scenarijus, darboId, rezultatoMaisas);
+    if (scenarijus === "arbitration") return issprestiGinca(scenarijus, darboId, rezultatoHash);
     if (scenarijus === "delivery-timeout") return grazintiVeluojancioDarboImoka(scenarijus, darboId, pateikimoTerminas);
-    if (scenarijus === "review-timeout") return gautiAtlygiPoPerziuros(scenarijus, darboId, rezultatoMaisas);
-    if (scenarijus === "arbitration-timeout") return uzbaigtiNeatsakytaGinca(scenarijus, darboId, rezultatoMaisas);
+    if (scenarijus === "review-timeout") return gautiAtlygiPoPerziuros(scenarijus, darboId, rezultatoHash);
+    if (scenarijus === "arbitration-timeout") return uzbaigtiNeatsakytaGinca(scenarijus, darboId, rezultatoHash);
     if (scenarijus === "freelancer-refund") return grazintiImokaVykdytojui(scenarijus, darboId);
     throw new Error(`Nežinomas scenarijus: ${scenarijus}`);
   }
@@ -228,11 +228,11 @@ async function vykdytiGasAnalize() {
   for (const scenarijus of scenarijuPavadinimai) {
     const darboId = await sutartis.jobCount();
     const pateikimoTerminas = kitoBlokoLaikas + pateikimoTrukme;
-    const rezultatoMaisas = ethers.id(`${scenarijus}-result`);
+    const rezultatoHash = ethers.id(`${scenarijus}-result`);
     await vykdytiTransakcija(scenarijus, "createJob", uzsakovas,
       [vykdytojas.address, arbitras.address, DARBO_PAVADINIMAS, pateikimoTerminas, perziurosLaikotarpis], imoka);
 
-    const rezultatas = await vykdytiScenariju(scenarijus, darboId, rezultatoMaisas, pateikimoTerminas);
+    const rezultatas = await vykdytiScenariju(scenarijus, darboId, rezultatoHash, pateikimoTerminas);
     assert.equal((await sutartis.getJob(darboId)).state, rezultatas.galutineBusena);
     assert.equal(await sutartis.balances(uzsakovas.address), rezultatas.uzsakovoDalis);
     assert.equal(await sutartis.balances(vykdytojas.address), rezultatas.vykdytojoDalis);
@@ -246,7 +246,7 @@ async function vykdytiGasAnalize() {
       amountWei: imoka,
       deliveryDeadline: pateikimoTerminas,
       reviewPeriod: perziurosLaikotarpis,
-      workHash: rezultatoMaisas,
+      workHash: rezultatoHash,
       finalState: rezultatas.galutineBusena,
       clientShareWei: rezultatas.uzsakovoDalis,
       freelancerShareWei: rezultatas.vykdytojoDalis
@@ -305,8 +305,8 @@ async function vykdytiGasAnalize() {
   const ataskaita = {
     sourceCommit: saltinioVersija.commit,
     sourceDirty: saltinioVersija.dirty,
-    sourceHash: gautiFailoMaisa(path.join(projektoKatalogas, "contracts", "TrustEscrow.sol")),
-    scriptHash: gautiFailoMaisa(__filename),
+    sourceHash: gautiFailoHash(path.join(projektoKatalogas, "contracts", "TrustEscrow.sol")),
+    scriptHash: gautiFailoHash(__filename),
     network: network.name,
     chainId: Number(chainId),
     contractAddress: sutartiesAdresas,

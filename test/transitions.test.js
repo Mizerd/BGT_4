@@ -20,16 +20,16 @@ describe("Veiksmų tvarka", function () {
   });
 
   it("neleidžia pateikti darbo prieš priėmimą", async function () {
-    const { sutartis, vykdytojas, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, vykdytojas, rezultatoHash } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
-    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas));
+    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash));
   });
 
-  it("neleidžia pakeisti jau pateikto darbo maišos", async function () {
+  it("neleidžia pakeisti jau pateikto darbo hash", async function () {
     const { sutartis, vykdytojas } = bandymoDuomenys;
     const darboId = await sukurtiIrPateiktiDarba(bandymoDuomenys);
-    const kitasRezultatoMaisas = ethers.keccak256(ethers.toUtf8Bytes("Kitas rezultatas"));
-    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(vykdytojas).submitWork(darboId, kitasRezultatoMaisas));
+    const kitasRezultatoHash = ethers.keccak256(ethers.toUtf8Bytes("Kitas rezultatas"));
+    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(vykdytojas).submitWork(darboId, kitasRezultatoHash));
   });
 
   it("neleidžia patvirtinti dar nepateikto rezultato", async function () {
@@ -79,13 +79,13 @@ describe("Veiksmų tvarka", function () {
 
   for (const galutineBusena of ["Uzbaigtas", "Atsauktas", "Issprestas"]) {
     it(`būsena ${galutineBusena} nebeleidžia keisti darbo ar perskirstyti įmokos`, async function () {
-      const { sutartis, uzsakovas, vykdytojas, arbitras, imoka, rezultatoMaisas } = bandymoDuomenys;
+      const { sutartis, uzsakovas, vykdytojas, arbitras, imoka, rezultatoHash } = bandymoDuomenys;
       const { darboId } = await sukurtiDarba(bandymoDuomenys);
       if (galutineBusena === "Atsauktas") {
         await sutartis.connect(uzsakovas).cancelJob(darboId);
       } else {
         await sutartis.connect(vykdytojas).acceptJob(darboId);
-        await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+        await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash);
         if (galutineBusena === "Uzbaigtas") {
           await sutartis.connect(uzsakovas).approveWork(darboId);
         } else {
@@ -96,7 +96,7 @@ describe("Veiksmų tvarka", function () {
       expect((await sutartis.getJob(darboId)).state).to.equal(Busena[galutineBusena]);
       const veiksmai = [
         () => sutartis.connect(vykdytojas).acceptJob(darboId),
-        () => sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas),
+        () => sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash),
         () => sutartis.connect(uzsakovas).approveWork(darboId),
         () => sutartis.connect(uzsakovas).cancelJob(darboId),
         () => sutartis.connect(uzsakovas).refundExpiredJob(darboId),

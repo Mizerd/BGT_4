@@ -8,7 +8,7 @@ const projektoKatalogas = path.join(__dirname, "..");
 const moduliuKatalogas = path.join(projektoKatalogas, "node_modules");
 const BAZINES_VERSIJOS = ["v0.2", "V0.2-Blockchain", "origin/V0.2-Blockchain", "061d110f1532ade4e0ad37c54292c1ea4df3ddbc"];
 
-function gautiMaisa(turinys) {
+function gautiHash(turinys) {
   return createHash("sha256").update(turinys).digest("hex");
 }
 
@@ -53,12 +53,12 @@ function surinktiFailus(katalogas, santykinisKelias) {
 
 function gautiTestuRinkini(katalogas) {
   const failai = [...surinktiFailus(katalogas, "test"), ...surinktiFailus(katalogas, "contracts/test")].sort();
-  const maisa = createHash("sha256");
+  const hash = createHash("sha256");
   for (const failas of failai) {
-    maisa.update(failas.split(path.sep).join("/")).update("\0");
-    maisa.update(fs.readFileSync(path.join(katalogas, failas))).update("\0");
+    hash.update(failas.split(path.sep).join("/")).update("\0");
+    hash.update(fs.readFileSync(path.join(katalogas, failas))).update("\0");
   }
-  return { sha256: maisa.digest("hex"), files: failai.map(failas => failas.split(path.sep).join("/")) };
+  return { sha256: hash.digest("hex"), files: failai.map(failas => failas.split(path.sep).join("/")) };
 }
 
 function skaitytiJson(katalogas, failoPavadinimas) {
@@ -143,9 +143,9 @@ function vykdytiTestus(katalogas, zyme, rezultatuKatalogas) {
     passes: testai.stats.passes,
     failures: testai.stats.failures,
     pending: testai.stats.pending,
-    sourceHash: gautiMaisa(fs.readFileSync(path.join(katalogas, "contracts/TrustEscrow.sol"))),
-    deploymentCheckerHash: gautiMaisa(fs.readFileSync(path.join(katalogas, "scripts/check-deployment.js"))),
-    runtimeBytecodeSha256: gautiMaisa(vykdomasKodas),
+    sourceHash: gautiHash(fs.readFileSync(path.join(katalogas, "contracts/TrustEscrow.sol"))),
+    deploymentCheckerHash: gautiHash(fs.readFileSync(path.join(katalogas, "scripts/check-deployment.js"))),
+    runtimeBytecodeSha256: gautiHash(vykdomasKodas),
     failingTests: nepavykeTestai
   };
 }
@@ -250,9 +250,9 @@ function palygintiVersijas() {
       nodeVersion: process.version,
       compiler: require("solc").version(),
       dependencies: priklausomybes,
-      configSha256: gautiMaisa(fs.readFileSync(path.join(naujaVersija, "hardhat.config.js"))),
+      configSha256: gautiHash(fs.readFileSync(path.join(naujaVersija, "hardhat.config.js"))),
       testSuite: testuRinkinys,
-      gasScriptSha256: gautiMaisa(fs.readFileSync(path.join(naujaVersija, "scripts", "gas.js"))),
+      gasScriptSha256: gautiHash(fs.readFileSync(path.join(naujaVersija, "scripts", "gas.js"))),
       gas: gasPalyginimas,
       baseline: { ref: ankstesnesNuoroda, commit: ankstesnisCommit, ...ankstesniRezultatai, settings: ankstesniNustatymai },
       candidate: { ref: naujaNuoroda, commit: naujasCommit, ...naujiRezultatai, settings: naujiNustatymai }

@@ -89,7 +89,7 @@ describe("Įvesties ribos", function () {
     }
   });
 
-  it("nepriima nulinės darbo maišos", async function () {
+  it("nepriima nulinio darbo hash", async function () {
     const { sutartis, vykdytojas } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
     await sutartis.connect(vykdytojas).acceptJob(darboId);
@@ -100,14 +100,14 @@ describe("Įvesties ribos", function () {
   });
 
   it("neegzistuojantys darbai nesukuria numatytųjų teisių ar likučių", async function () {
-    const { sutartis, uzsakovas, vykdytojas, arbitras, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, uzsakovas, vykdytojas, arbitras, rezultatoHash } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
     const busenaPries = await gautiBusenosKopija(bandymoDuomenys, darboId);
     for (const neegzistuojantisId of [1n, ethers.MaxUint256]) {
       const veiksmai = [
         () => sutartis.getJob(neegzistuojantisId),
         () => sutartis.connect(vykdytojas).acceptJob(neegzistuojantisId),
-        () => sutartis.connect(vykdytojas).submitWork(neegzistuojantisId, rezultatoMaisas),
+        () => sutartis.connect(vykdytojas).submitWork(neegzistuojantisId, rezultatoHash),
         () => sutartis.connect(uzsakovas).approveWork(neegzistuojantisId),
         () => sutartis.connect(uzsakovas).cancelJob(neegzistuojantisId),
         () => sutartis.connect(uzsakovas).refundExpiredJob(neegzistuojantisId),

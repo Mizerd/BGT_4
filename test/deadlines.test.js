@@ -33,24 +33,24 @@ describe("Terminų ribos", function () {
   });
 
   it("leidžia pateikti darbą paskutinę termino sekundę", async function () {
-    const { sutartis, vykdytojas, pateikimoTerminas, perziurosLaikotarpis, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, vykdytojas, pateikimoTerminas, perziurosLaikotarpis, rezultatoHash } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
     await sutartis.connect(vykdytojas).acceptJob(darboId);
     await nustatytiKitoBlokoLaika(pateikimoTerminas);
-    await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas);
+    await sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash);
     const darbas = await sutartis.getJob(darboId);
     expect(darbas.state).to.equal(Busena.Pateiktas);
-    expect(darbas.workHash).to.equal(rezultatoMaisas);
+    expect(darbas.workHash).to.equal(rezultatoHash);
     expect(darbas.reviewDeadline).to.equal(pateikimoTerminas + perziurosLaikotarpis);
   });
 
   it("atmeta pavėluotą darbą nepakeisdamas įmokos", async function () {
-    const { sutartis, vykdytojas, pateikimoTerminas, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, vykdytojas, pateikimoTerminas, rezultatoHash } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
     await sutartis.connect(vykdytojas).acceptJob(darboId);
     const busenaPries = await gautiBusenosKopija(bandymoDuomenys, darboId);
     await nustatytiKitoBlokoLaika(pateikimoTerminas + 1n);
-    await expect(sutartis.connect(vykdytojas).submitWork(darboId, rezultatoMaisas))
+    await expect(sutartis.connect(vykdytojas).submitWork(darboId, rezultatoHash))
       .to.be.revertedWithCustomError(sutartis, "DeadlinePassed");
     expect(await gautiBusenosKopija(bandymoDuomenys, darboId)).to.deep.equal(busenaPries);
   });

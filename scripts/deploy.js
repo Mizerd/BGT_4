@@ -73,7 +73,7 @@ async function idiegtiSutarti(diegimuKatalogas) {
   const sutartis = await sutartiesGamykla.deploy();
   const diegimoTransakcija = sutartis.deploymentTransaction();
   const kvitas = await diegimoTransakcija.wait(arSepolia ? 2 : 1);
-  const { hash: transakcijosMaisas, blockNumber: blokoNumeris, blockHash: blokoMaisas } = kvitas;
+  const { hash: transakcijosHash, blockNumber: blokoNumeris, blockHash: blokoHash } = kvitas;
 
   const sutartiesAdresas = await sutartis.getAddress();
   const idiegtasKodas = await ethers.provider.getCode(sutartiesAdresas);
@@ -96,9 +96,9 @@ async function idiegtiSutarti(diegimuKatalogas) {
     chainId: Number(tinkloId),
     network: network.name,
     deployer: uzsakovas.address,
-    deploymentTransaction: transakcijosMaisas,
+    deploymentTransaction: transakcijosHash,
     blockNumber: blokoNumeris,
-    blockHash: blokoMaisas,
+    blockHash: blokoHash,
     ...saltinis,
     runtimeCodeHash: ethers.keccak256(idiegtasKodas),
     participants: dalyviai,
@@ -106,7 +106,7 @@ async function idiegtiSutarti(diegimuKatalogas) {
   };
 
   console.log(`Sutarties adresas: ${sutartiesAdresas}`);
-  console.log(`Tinklo ID: ${tinkloId}, diegimo transakcijos maišas: ${transakcijosMaisas}`);
+  console.log(`Tinklo ID: ${tinkloId}, diegimo transakcijos hash: ${transakcijosHash}`);
   if (arSepolia) {
     console.log(`Naršyklėje: https://sepolia.etherscan.io/address/${sutartiesAdresas}`);
   } else {

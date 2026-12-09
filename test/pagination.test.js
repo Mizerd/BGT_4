@@ -51,15 +51,15 @@ describe("Darbų skaitymas puslapiais", function () {
     expect(await bandymoDuomenys.sutartis.getJobs(52n, 50n)).to.have.length(0);
   });
 
-  it("rodo dabartinę būseną ir pateikto darbo maišą", async function () {
+  it("rodo dabartinę būseną ir pateikto darbo hash", async function () {
     await sukurtiDarba(bandymoDuomenys);
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
     await bandymoDuomenys.sutartis.connect(bandymoDuomenys.vykdytojas).acceptJob(darboId);
-    await bandymoDuomenys.sutartis.connect(bandymoDuomenys.vykdytojas).submitWork(darboId, bandymoDuomenys.rezultatoMaisas);
+    await bandymoDuomenys.sutartis.connect(bandymoDuomenys.vykdytojas).submitWork(darboId, bandymoDuomenys.rezultatoHash);
     const puslapis = await bandymoDuomenys.sutartis.getJobs(0n, 50n);
     expect(puslapis[0].state).to.equal(Busena.Finansuotas);
     expect(puslapis[1].state).to.equal(Busena.Pateiktas);
-    expect(puslapis[1].workHash).to.equal(bandymoDuomenys.rezultatoMaisas);
+    expect(puslapis[1].workHash).to.equal(bandymoDuomenys.rezultatoHash);
     expect(puslapis[1].reviewDeadline).to.be.greaterThan(0n);
   });
 

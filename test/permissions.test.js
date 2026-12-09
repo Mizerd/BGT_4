@@ -39,10 +39,10 @@ describe("Dalyvių teisės", function () {
   });
 
   it("pašalinis asmuo negali pateikti darbo", async function () {
-    const { sutartis, vykdytojas, pasalinis, rezultatoMaisas } = bandymoDuomenys;
+    const { sutartis, vykdytojas, pasalinis, rezultatoHash } = bandymoDuomenys;
     const { darboId } = await sukurtiDarba(bandymoDuomenys);
     await sutartis.connect(vykdytojas).acceptJob(darboId);
-    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(pasalinis).submitWork(darboId, rezultatoMaisas));
+    await tikrintiAtmetimaBePakeitimu(darboId, () => sutartis.connect(pasalinis).submitWork(darboId, rezultatoHash));
   });
 
   it("pašalinis asmuo negali patvirtinti atlygio", async function () {

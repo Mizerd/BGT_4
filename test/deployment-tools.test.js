@@ -12,7 +12,7 @@ const VIETINIS_DIEGIMO_FAILAS = path.join(PROJEKTO_KATALOGAS, "deployments", "31
 // v0.2 patikra visada skaito deployments/31337.json.
 const arSenaPatikra = diegimoPatikra.tikrintiDiegima === undefined;
 
-function gautiSaltinioMaisa() {
+function gautiSaltinioHash() {
   const sutartiesKodas = fs.readFileSync(path.join(PROJEKTO_KATALOGAS, "contracts", "TrustEscrow.sol"));
   return createHash("sha256").update(sutartiesKodas).digest("hex");
 }
@@ -83,7 +83,7 @@ describe("Diegimo duomenų patikra", function () {
       blockHash: kvitas.blockHash,
       sourceCommit: "test-fixture",
       sourceDirty: false,
-      sourceHash: gautiSaltinioMaisa(),
+      sourceHash: gautiSaltinioHash(),
       runtimeCodeHash: ethers.keccak256(sutartiesArtefaktas.deployedBytecode),
       abi: sutartiesArtefaktas.abi
     };
@@ -106,7 +106,7 @@ describe("Diegimo duomenų patikra", function () {
     await assert.rejects(tikrintiDiegima, /No contract at this address/);
   });
 
-  it("atmeta pakeistą vykdomo kodo maišą", async function () {
+  it("atmeta pakeistą vykdomo kodo hash", async function () {
     issaugotiDiegimoDuomenis({ runtimeCodeHash: ethers.ZeroHash });
     await assert.rejects(tikrintiDiegima, /Contract code is outdated/);
   });
@@ -116,7 +116,7 @@ describe("Diegimo duomenų patikra", function () {
     await assert.rejects(tikrintiDiegima, /saved ABI differs/);
   });
 
-  it("atmeta pakeistą šaltinio maišą", async function () {
+  it("atmeta pakeistą šaltinio hash", async function () {
     issaugotiDiegimoDuomenis({ sourceHash: "0".repeat(64) });
     await assert.rejects(tikrintiDiegima, /saved source hash differs/);
   });
@@ -196,7 +196,7 @@ describe("Diegimo duomenų išsaugojimas", function () {
       "runtimeCodeHash", "participants", "abi"
     ]);
     assert.deepEqual(issaugotiDuomenys, JSON.parse(JSON.stringify(diegimoDuomenys)));
-    assert.equal(issaugotiDuomenys.sourceHash, gautiSaltinioMaisa());
+    assert.equal(issaugotiDuomenys.sourceHash, gautiSaltinioHash());
     assert.deepEqual(await vykdytiTyliai(function () {
       return diegimoPatikra.tikrintiDiegima(failoKelias);
     }), issaugotiDuomenys);
@@ -213,7 +213,7 @@ describe("Diegimo duomenų išsaugojimas", function () {
     assert.deepEqual(diegimas.gautiSaltinioDuomenis(zipKatalogas), {
       sourceCommit: "unknown",
       sourceDirty: true,
-      sourceHash: gautiSaltinioMaisa()
+      sourceHash: gautiSaltinioHash()
     });
   });
 });

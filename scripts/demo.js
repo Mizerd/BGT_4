@@ -26,9 +26,9 @@ async function tikrintiNeleistinaPriemima(sutartis, pasalinis, pirmoDarboId, imo
 
 async function demonstruotiDarboApmokejima(sutartis, vykdytojas, pirmoDarboId, imoka) {
   await patvirtintiTransakcija("Darbas priimtas", sutartis.connect(vykdytojas).acceptJob(pirmoDarboId));
-  const rezultatoMaisas = ethers.id("demo-result-v1");
+  const rezultatoHash = ethers.id("demo-result-v1");
   await patvirtintiTransakcija("Darbas pateiktas", sutartis.connect(vykdytojas).submitWork(
-    pirmoDarboId, rezultatoMaisas
+    pirmoDarboId, rezultatoHash
   ));
   await patvirtintiTransakcija("Darbas patvirtintas", sutartis.approveWork(pirmoDarboId));
 

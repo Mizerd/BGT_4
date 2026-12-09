@@ -99,7 +99,7 @@ describe("Arbitro neveikimas", function () {
       () => bandymoDuomenys.sutartis.connect(bandymoDuomenys.uzsakovas).cancelJob(darboId),
       () => bandymoDuomenys.sutartis.connect(bandymoDuomenys.uzsakovas).refundExpiredJob(darboId),
       () => bandymoDuomenys.sutartis.connect(bandymoDuomenys.vykdytojas).acceptJob(darboId),
-      () => bandymoDuomenys.sutartis.connect(bandymoDuomenys.vykdytojas).submitWork(darboId, bandymoDuomenys.rezultatoMaisas),
+      () => bandymoDuomenys.sutartis.connect(bandymoDuomenys.vykdytojas).submitWork(darboId, bandymoDuomenys.rezultatoHash),
       () => bandymoDuomenys.sutartis.connect(bandymoDuomenys.vykdytojas).claimAfterDeadline(darboId),
       () => bandymoDuomenys.sutartis.connect(bandymoDuomenys.uzsakovas).openDispute(darboId)
     ];
