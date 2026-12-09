@@ -1,450 +1,438 @@
 import {
-  LABELS,
   ROLES,
+  STATES,
+  LABELS,
+  NETWORKS,
+  ZERO_HASH,
   actionsFor,
   roleOf,
   formatEth,
   parseEth,
-  validateDraft,
+  validateJob,
   validHash,
-  ZERO_HASH,
+  describeError,
+  txLink,
   titleBytes,
 } from './model.js';
+import { escapeHtml as esc, date, duration, relative, localInput } from './view-utils.js';
+import { sha256File } from './hashing.js';
 import {
-  DemoService,
-  DEMO_ACCOUNTS,
-} from './demo.js';
-import {
-  escapeHtml as esc,
-  shortAddress,
-  date,
-  relative,
-  duration,
-  localDateInput,
-  methodLabel,
-} from './view-utils.js';
-import {
-  sha256File,
-  latestOnly,
-} from './hashing.js';
-const root = document.querySelector('#app'),
-  modal = document.querySelector('#modal');
-const demo = new DemoService();
+  ethereum,
+  provider,
+  toAccount,
+  walletState,
+  connect,
+  switchNetwork,
+  openContract,
+  readState,
+  send,
+} from './chain.js';
+
+const root = document.querySelector('#app');
+const modal = document.querySelector('#modal');
 const state = {
-  view: 'agreements',
-  query: '',
+  chainId: null,
+  account: null,
+  contract: null,
+  data: null,
+  problem: '',
+  notice: '',
   filter: 'all',
   selected: null,
-  role: 'client',
-  snapshot: null,
-  error: '',
-  writing: false,
+  busy: false,
+  txs: [],
 };
-let modalContext = null,
-  modalReturnFocusId = null;
-const hashing = latestOnly(),
-  verifying = latestOnly();
-const badge = (job) =>
-  `<span class="badge state-${job.state}">${LABELS[job.state]}</span>`;
+const TX_TEXT = {
+  wallet: 'confirm in MetaMask',
+  pending: 'pending',
+  confirmed: 'confirmed',
+  rejected: 'rejected',
+  failed: 'failed',
+};
+let readId = 0;
+let dialog = null;
+
 function announce(text) {
   document.querySelector('#announcer').textContent = text;
 }
+
+function hashHtml(hash) {
+  const link = txLink(state.chainId, hash);
+  if (!hash) return '';
+  return link
+    ? `<a class="mono" href="${link}" target="_blank" rel="noreferrer">${hash}</a>`
+    : `<span class="mono">${hash}</span>`;
+}
+
+function txHtml(tx) {
+  const target = tx.jobId ? ` #${tx.jobId}` : '';
+  const block = tx.block ? ` in block ${tx.block}` : '';
+  return `<strong>${LABELS[tx.method]}${target}</strong>: <span class="tx-${tx.state}">${TX_TEXT[tx.state]}${block}</span>${tx.text ? ` - ${esc(tx.text)}` : ''} ${hashHtml(tx.hash)}`;
+}
+
 function render() {
-  verifying.cancel();
-  const active = document.activeElement,
-    focusId = root.contains(active) ? active.id : null,
-    selection =
-      typeof active?.selectionStart === 'number'
-        ? [active.selectionStart, active.selectionEnd]
-        : null;
-  root.innerHTML = `<header class="bar"><h1 id="page-title" tabindex="-1">TrustEscrow</h1><span class="muted">Simulation</span>
-    <nav>${[
-      ['agreements', 'Agreements'],
-      ['activity', 'Activity'],
-    ]
-      .map(
-        ([key, label]) =>
-          `<button id="nav-${key}" data-action="nav" data-view="${key}" ${state.view === key ? 'aria-current="page"' : ''}>${label}</button>`,
-      )
-      .join('')}</nav>
-    <div class="controls"><label>Account <select id="demo-role">${Object.keys(
-      DEMO_ACCOUNTS,
-    )
-      .map(
-        (role) =>
-          `<option value="${role}" ${state.role === role ? 'selected' : ''}>${shortAddress(DEMO_ACCOUNTS[role])}</option>`,
-      )
-      .join(
-        '',
-      )}</select></label><span>Now: ${date(state.snapshot.now)}</span><button id="advance-demo-clock" data-action="advance">+8 days</button><button id="reset-demo" data-action="reset-demo">Reset</button></div></header>
-    <main>${state.error ? `<p class="error" role="alert">${esc(state.error)} <button id="dismiss-error" data-action="dismiss-error">Dismiss</button></p>` : ''}${state.view === 'activity' ? renderActivity() : renderAgreements()}</main>`;
-  if (focusId) {
-    const replacement = document.getElementById(focusId);
-    if (replacement) {
-      replacement.focus({
-        preventScroll: true,
-      });
-      if (selection && replacement.setSelectionRange)
-        replacement.setSelectionRange(...selection);
-    }
-  }
-}
-function filteredJobs() {
-  return state.snapshot.jobs.filter(
-    (job) =>
-      (state.filter === 'all' || String(job.state) === state.filter) &&
-      (job.title.toLowerCase().includes(state.query.toLowerCase()) ||
-        job.id === state.query.replace('#', '')),
-  );
-}
-function renderAgreements() {
-  const s = state.snapshot,
-    jobs = filteredJobs();
-  return `<div class="toolbar"><input id="job-search" type="search" value="${esc(state.query)}" placeholder="Search" aria-label="Search agreements"><select id="state-filter" aria-label="Filter by state"><option value="all">All states</option>${LABELS.map((label, i) => `<option value="${i}" ${state.filter === String(i) ? 'selected' : ''}>${label}</option>`).join('')}</select><button id="create-agreement" class="primary" data-action="create" ${state.writing ? 'disabled' : ''}>New agreement</button></div>
-    ${s.balance > 0n ? `<p>Credit: ${formatEth(s.balance)} ETH <button id="withdraw-credit" data-action="withdraw" ${state.writing ? 'disabled' : ''}>Withdraw</button></p>` : ''}
-    <div class="split"><section class="list" aria-label="Agreements">${jobs.length ? jobs.map((job) => `<button id="agreement-${job.id}" class="row ${job.id === state.selected ? 'selected' : ''}" data-action="select-job" data-id="${job.id}" aria-pressed="${job.id === state.selected}"><span class="title">${esc(job.title)}</span><span class="muted">#${job.id} · ${formatEth(job.amount)} ETH</span>${badge(job)}</button>`).join('') : `<p class="empty muted">${s.jobs.length ? 'No matches.' : 'No agreements.'}</p>`}</section><section id="job-detail" aria-label="Selected agreement">${renderDetail()}</section></div>`;
-}
-function renderDetail() {
-  const job = state.snapshot.jobs.find((x) => x.id === state.selected);
-  if (!job) return '';
-  const now = state.snapshot.now,
-    role = roleOf(job, demo.account),
-    actions = actionsFor(job, demo.account, now);
-  const when = (time) => `${date(time)} (${relative(time, now)})`;
-  const rows = ['client', 'freelancer', 'arbitrator'].map((r) => [
-    ROLES[r],
-    `<span class="mono" title="${esc(job[r])}">${shortAddress(job[r])}</span>${role === r ? ' (you)' : ''}`,
-  ]);
-  rows.push(
-    ['Delivery deadline', when(job.deliveryDeadline)],
-    ['Review period', duration(job.reviewPeriod)],
-  );
-  if (job.reviewDeadline)
-    rows.push(['Review deadline', when(job.reviewDeadline)]);
-  if (job.workHash !== ZERO_HASH)
-    rows.push(['Work hash', `<span class="mono">${esc(job.workHash)}</span>`]);
-  const blocked = actions.filter((a) => !a.enabled).map((a) => a.detail);
-  return `<h2 id="agreement-title" tabindex="-1">${esc(job.title)}</h2><p>#${job.id} · ${badge(job)} · ${formatEth(job.amount)} ETH</p>
-    <dl>${rows.map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('')}</dl>
-    ${job.workHash !== ZERO_HASH ? '<div class="field"><label for="verify-file">Check a file against the hash (SHA-256)</label><input id="verify-file" type="file"><p id="verify-result" role="status"></p></div>' : ''}
-    ${actions.length ? `<div class="actions">${actions.map((a) => `<button id="action-${job.id}-${a.method}" data-action="job-action" data-method="${a.method}" data-id="${job.id}" title="${esc(a.detail)}" ${!a.enabled || state.writing ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>${blocked.length ? `<p class="muted">${esc(blocked.join(' '))}</p>` : ''}` : ''}`;
-}
-function renderActivity() {
-  return demo.history.length
-    ? `<ul class="activity">${demo.history.map((entry) => `<li>${esc(methodLabel(entry.method))}${entry.jobId != null ? ' #' + esc(entry.jobId) : ''} <span class="mono">${shortAddress(entry.account)}</span> <span class="muted">${date(entry.time)}</span></li>`).join('')}</ul>`
-    : '<p class="muted">No activity.</p>';
-}
-async function refresh() {
-  const result = await demo.snapshot();
-  state.snapshot = result;
-  state.error = '';
-  if (!result.jobs.some((j) => j.id === state.selected))
-    state.selected = result.jobs[0]?.id ?? null;
-  render();
-}
-async function perform(method, jobId, payload = {}) {
-  state.writing = true;
-  render();
-  try {
-    await demo.transact(method, jobId, payload);
-    modal.close();
-    announce(`${methodLabel(method)}: done.`);
-    await refresh();
-  } finally {
-    state.writing = false;
-    render();
-  }
-}
-function showDialog() {
-  modalReturnFocusId = document.activeElement?.id ?? null;
-  modal.showModal();
-}
-function field(name, label, value = '', extra = '', hint = '') {
-  return `<div class="field"><label for="form-${name}">${label}</label><input id="form-${name}" name="${name}" value="${esc(value)}" aria-describedby="${hint ? `hint-${name} ` : ''}error-${name}" ${extra}>${hint ? `<small id="hint-${name}">${hint}</small>` : ''}<div class="field-error" id="error-${name}"></div></div>`;
-}
-function accountField(name, label, value) {
-  const options = Object.values(DEMO_ACCOUNTS)
-    .filter((address) => address !== demo.account)
+  const focusId = root.contains(document.activeElement) ? document.activeElement.id : '';
+  const network = NETWORKS[state.chainId];
+  const switches = Object.entries(NETWORKS)
+    .filter(([id]) => Number(id) !== state.chainId)
     .map(
-      (address) =>
-        `<option value="${address}" ${address === value ? 'selected' : ''}>${shortAddress(address)}</option>`,
+      ([id, n]) =>
+        `<button id="switch-${id}" data-action="switch" data-chain="${id}">Switch to ${n.name}</button>`,
     )
     .join('');
-  return `<div class="field"><label for="form-${name}">${label}</label><select id="form-${name}" name="${name}" aria-describedby="error-${name}">${options}</select><div class="field-error" id="error-${name}"></div></div>`;
+  const account = state.account
+    ? `<span id="account" class="mono">${state.account}</span><span id="wallet-balance">${state.data ? formatEth(state.data.balance) + ' ETH' : ''}</span>`
+    : '<button id="connect" class="primary" data-action="connect">Connect MetaMask</button>';
+  root.innerHTML = `<header class="bar"><h1>TrustEscrow</h1>${
+    ethereum
+      ? `<span id="network">${network ? `${network.name} (${state.chainId})` : `Unsupported network (${state.chainId})`}</span>${switches}<span class="account">${account}</span>`
+      : ''
+  }</header><main id="workspace">${renderMain()}</main>`;
+  if (focusId) document.getElementById(focusId)?.focus();
 }
-function openAction(method, jobId = null) {
-  if (state.writing) return;
-  const s = state.snapshot,
-    job = s.jobs.find((j) => j.id === String(jobId));
-  modalContext = {
-    method,
-    jobId,
-  };
-  let body = job
-    ? `<p>${esc(job.title)} · ${formatEth(job.amount)} ETH</p><p class="muted">${esc(actionsFor(job, demo.account, s.now).find((a) => a.method === method)?.detail ?? '')}</p>`
-    : '';
-  const others = Object.values(DEMO_ACCOUNTS).filter(
-    (address) => address !== demo.account,
+
+function renderMain() {
+  const notice = state.notice ? `<p id="notice" class="error">${esc(state.notice)}</p>` : '';
+  if (!ethereum)
+    return '<p id="problem" class="error">MetaMask was not found. Install the MetaMask extension and reload this page.</p>';
+  if (state.problem) return `${notice}<p id="problem" class="error">${esc(state.problem)}</p>`;
+  if (!state.data) return '<p>Loading...</p>';
+  const { data } = state;
+  const jobs = data.jobs.filter(
+    (job) => state.filter === 'all' || roleOf(job, state.account) !== 'outsider',
   );
-  if (method === 'createJob')
+  const selected = data.jobs.find((job) => job.id === state.selected);
+  const credit = state.account
+    ? `Your credit: <strong id="credit">${formatEth(data.credit)} ETH</strong>${data.credit > 0n ? ` <button id="withdraw" data-action="withdraw" ${state.busy ? 'disabled' : ''}>Withdraw</button>` : ''} · `
+    : '';
+
+  const rows = jobs
+    .map((job) => {
+      const role = roleOf(job, state.account);
+      const mine = role === 'outsider' ? '' : ` · ${ROLES[role]}`;
+      return `<button id="job-${job.id}" class="row ${job.id === state.selected ? 'selected' : ''}" data-action="select" data-id="${job.id}" aria-pressed="${job.id === state.selected}"><span class="title">${esc(job.title)}</span><span class="muted">#${job.id} · ${formatEth(job.amount)} ETH${mine}</span><span class="badge state-${job.state}">${STATES[job.state]}</span></button>`;
+    })
+    .join('');
+
+  return `${notice}
+    ${state.txs[0] ? `<p id="tx-status">${txHtml(state.txs[0])}</p>` : ''}
+    ${state.account ? '' : '<p class="muted">Connect MetaMask to create jobs or act on them.</p>'}
+    <p id="funds">${credit}Contract: ${formatEth(data.locked)} ETH locked, ${formatEth(data.withdrawable)} ETH to withdraw · Chain time: <span id="chain-time">${date(data.now)}</span> (block ${data.block})</p>
+    <div class="toolbar"><select id="filter" aria-label="Show jobs"><option value="all">All jobs</option><option value="mine" ${state.filter === 'mine' ? 'selected' : ''}>My jobs</option></select><button id="create" class="primary" data-action="create" ${!state.account || state.busy ? 'disabled' : ''}>New job</button></div>
+    <div class="split"><section class="list" aria-label="Jobs">${rows || '<p class="empty muted">No jobs.</p>'}</section><section id="job-detail" aria-label="Selected job">${selected ? renderDetail(selected) : ''}</section></div>
+    ${state.txs.length ? `<h2>Transactions</h2><ul id="transactions" class="list">${state.txs.map((tx) => `<li>${txHtml(tx)}</li>`).join('')}</ul>` : ''}`;
+}
+
+function renderDetail(job) {
+  const { now } = state.data;
+  const role = roleOf(job, state.account);
+  const actions = state.account ? actionsFor(job, state.account, now) : [];
+  const person = (r) => `<span class="mono">${job[r]}</span>${role === r ? ' (you)' : ''}`;
+  const rows = [
+    ['State', `<span class="badge state-${job.state}">${STATES[job.state]}</span>`],
+    ['Your role', state.account ? ROLES[role] : 'Not connected'],
+    ['Client', person('client')],
+    ['Freelancer', person('freelancer')],
+    ['Arbitrator', person('arbitrator')],
+    ['Deposit', `${formatEth(job.amount)} ETH`],
+    ['Delivery deadline', relative(job.deliveryDeadline, now)],
+    ['Review period', duration(job.reviewPeriod)],
+  ];
+  if (job.reviewDeadline) rows.push(['Review deadline', relative(job.reviewDeadline, now)]);
+  if (job.disputeDeadline) rows.push(['Arbitration deadline', relative(job.disputeDeadline, now)]);
+  if (job.workHash !== ZERO_HASH)
+    rows.push(['Work hash', `<span class="mono">${job.workHash}</span>`]);
+  const buttons = actions
+    .map(
+      (a) =>
+        `<button id="action-${a.method}" data-action="job" data-method="${a.method}" data-id="${job.id}" ${!a.enabled || state.busy ? 'disabled' : ''}>${LABELS[a.method]}</button>`,
+    )
+    .join('');
+  const notes = actions
+    .filter((a) => !a.enabled)
+    .map((a) => `<p class="muted">${a.note}</p>`)
+    .join('');
+  const verify =
+    job.workHash !== ZERO_HASH
+      ? '<div class="field"><label for="verify-file">Check a file against the work hash</label><input id="verify-file" type="file"><small id="verify-result" role="status"></small></div>'
+      : '';
+  return `<h2 id="job-title">${esc(job.title)} <span class="muted">#${job.id}</span></h2><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${verify}${buttons ? `<div class="actions">${buttons}</div>` : ''}${notes}`;
+}
+
+async function refresh() {
+  if (!state.contract) return;
+  const id = ++readId;
+  try {
+    const data = await readState(state.contract, state.account);
+    if (id !== readId) return;
+    state.data = data;
+    state.notice = '';
+    if (!data.jobs.some((job) => job.id === state.selected))
+      state.selected = data.jobs[0]?.id ?? null;
+  } catch (error) {
+    if (id !== readId) return;
+    state.notice = `Could not read the contract: ${describeError(error).text}`;
+  }
+  render();
+}
+
+async function transact(method, jobId, args, value) {
+  const tx = { method, jobId, state: 'wallet', hash: '', block: 0, text: '' };
+  state.txs.unshift(tx);
+  state.busy = true;
+  render();
+  try {
+    const result = await send(state.contract, method, args, value, (hash) => {
+      tx.state = 'pending';
+      tx.hash = hash;
+      render();
+    });
+
+    tx.state = 'confirmed';
+    tx.block = result.block;
+    if (result.jobId) tx.jobId = state.selected = result.jobId;
+  } catch (error) {
+    Object.assign(tx, describeError(error));
+  }
+  state.busy = false;
+  announce(`${LABELS[method]}: ${TX_TEXT[tx.state]}. ${tx.text}`);
+  await refresh();
+  return tx;
+}
+
+function field(name, label, value = '', attributes = '', hint = '') {
+  return `<div class="field"><label for="form-${name}">${label}</label><input id="form-${name}" name="${name}" value="${esc(value)}" ${attributes}><small id="hint-${name}">${hint}</small><small class="field-error" id="error-${name}"></small></div>`;
+}
+
+function openDialog(method, jobId = null) {
+  const job = state.data.jobs.find((j) => j.id === jobId);
+  dialog = { method, jobId };
+  let body = '';
+  if (method === 'createJob') {
     body =
       field('title', 'Title', '', 'autocomplete="off"', '0/120 bytes') +
-      accountField('freelancer', 'Freelancer account', others[0]) +
-      accountField('arbitrator', 'Arbitrator account', others[1]) +
       field(
-        'amount',
-        'Deposit (ETH)',
+        'freelancer',
+        'Freelancer address',
         '',
-        'inputmode="decimal" placeholder="0.5"',
+        'placeholder="0x..." spellcheck="false" autocomplete="off"',
+      ) +
+      field(
+        'arbitrator',
+        'Arbitrator address',
+        '',
+        'placeholder="0x..." spellcheck="false" autocomplete="off"',
+      ) +
+      field('amount', 'Deposit (ETH)', '', 'inputmode="decimal" placeholder="0.01"') +
+      field(
+        'deliveryDeadline',
+        'Delivery deadline (your local time)',
+        localInput(state.data.now + 3n * 86400n),
+        'type="datetime-local" step="1"',
       ) +
       field(
         'reviewPeriod',
         'Review period (seconds)',
         '172800',
         'inputmode="numeric"',
-      ) +
-      field(
-        'deliveryDeadline',
-        'Delivery deadline',
-        localDateInput(s.now + 3n * 86400n),
-        'type="datetime-local"',
+        duration(172800n),
       );
-  if (method === 'submitWork')
-    body +=
+  }
+  if (method === 'submitWork') {
+    body =
       field(
         'workHash',
         'Work hash (bytes32)',
         '',
         'placeholder="0x..." spellcheck="false" autocomplete="off"',
       ) +
-      '<div class="field"><label for="hash-file">Or hash a file (SHA-256)</label><input id="hash-file" type="file" aria-describedby="hash-status"><small id="hash-status" role="status"></small></div>';
-  if (method === 'resolveDispute')
-    body += field(
+      '<div class="field"><label for="hash-file">Or hash a file (SHA-256, the file stays on this device)</label><input id="hash-file" type="file"></div>';
+  }
+  if (method === 'resolveDispute') {
+    body = field(
       'freelancerAmount',
-      'Freelancer amount (ETH)',
+      'Amount for the freelancer (ETH)',
       '',
       'inputmode="decimal" placeholder="0"',
-      `Client gets ${formatEth(job.amount)} ETH.`,
+      `Deposit ${formatEth(job.amount)} ETH; the rest goes to the client.`,
     );
-  if (method === 'withdraw')
-    body = `<p>Credit: ${formatEth(s.balance)} ETH</p>`;
-  modal.innerHTML = `<form id="action-form" novalidate><h2 id="modal-title">${method === 'createJob' ? 'New agreement' : esc(methodLabel(method))}</h2>${body}<p id="modal-error" class="error" role="alert"></p><div class="actions end"><button type="button" data-action="close-modal">Cancel</button><button type="submit" class="primary">Confirm</button></div></form>`;
-  showDialog();
-  (
-    modal.querySelector('input') ?? modal.querySelector('button[type=submit]')
-  )?.focus();
-}
-function draftFromForm(form) {
-  const values = Object.fromEntries(new FormData(form));
-  for (const key of Object.keys(values))
-    values[key] =
-      typeof values[key] === 'string' ? values[key].trim() : values[key];
-  if ('deliveryDeadline' in values) {
-    const ms = new Date(values.deliveryDeadline).getTime();
-    values.deliveryDeadline = Number.isFinite(ms)
-      ? String(Math.floor(ms / 1000))
-      : '';
   }
-  return values;
+  const heading = job ? `${LABELS[method]}: ${esc(job.title)} #${job.id}` : LABELS[method];
+  modal.innerHTML = `<form id="dialog-form" novalidate><h2 id="modal-title">${heading}</h2>${body}<p id="dialog-error" class="error" role="alert"></p><div class="actions end"><button type="button" data-action="close">Cancel</button><button type="submit" class="primary">Send</button></div></form>`;
+  modal.showModal();
+  modal.querySelector('input').focus();
 }
-function showFormErrors(errors) {
-  modal.querySelectorAll('.field-error').forEach((el) => (el.textContent = ''));
-  modal
-    .querySelectorAll('input, select')
-    .forEach((el) => el.removeAttribute('aria-invalid'));
-  for (const [key, text] of Object.entries(errors)) {
-    const error = modal.querySelector(`#error-${key}`),
-      input = modal.querySelector(`#form-${key}`);
-    if (error) error.textContent = text;
-    if (input) input.setAttribute('aria-invalid', 'true');
-  }
-  modal.querySelector('#modal-error').textContent = Object.keys(errors)
-    .filter((key) => !modal.querySelector(`#error-${key}`))
-    .map((key) => errors[key])
-    .join(' ');
-  modal.querySelector('[aria-invalid=true]')?.focus();
-}
-modal.addEventListener('submit', async (event) => {
-  if (event.target.id !== 'action-form') return;
-  event.preventDefault();
-  if (state.writing || hashing.pending) return;
-  const context = modalContext,
-    payload = draftFromForm(event.target);
-  let errors = {};
-  if (context.method === 'createJob')
-    errors = validateDraft(payload, demo.account, state.snapshot.now);
-  if (context.method === 'submitWork' && !validHash(payload.workHash))
-    errors.workHash = 'Enter a non-zero 32-byte hash.';
-  if (context.method === 'resolveDispute') {
-    try {
-      const job = state.snapshot.jobs.find(
-        (j) => j.id === String(context.jobId),
-      );
-      if (parseEth(payload.freelancerAmount) > job.amount)
-        throw new Error('Allocation exceeds the deposit.');
-    } catch (e) {
-      errors.freelancerAmount = e.message;
-    }
-  }
-  showFormErrors(errors);
-  if (Object.keys(errors).length) return;
+
+function formErrors(values) {
+  const { method } = dialog;
+  if (method === 'createJob') return validateJob(values, state.account, state.data.now);
+  if (method === 'submitWork')
+    return validHash(values.workHash)
+      ? {}
+      : { workHash: 'Enter a non-zero 32-byte hex value (0x + 64 characters).' };
+  const job = state.data.jobs.find((j) => j.id === dialog.jobId);
   try {
-    await perform(context.method, context.jobId, payload);
-  } catch (e) {
-    modal.querySelector('#modal-error').textContent = e.message;
+    return parseEth(values.freelancerAmount) > job.amount
+      ? { freelancerAmount: 'The amount is larger than the deposit.' }
+      : {};
+  } catch (error) {
+    return { freelancerAmount: error.message };
   }
-});
-modal.addEventListener('input', (event) => {
-  if (event.target.id === 'form-title')
-    modal.querySelector('#hint-title').textContent =
-      `${titleBytes(event.target.value)}/120 bytes`;
-  if (event.target.id === 'form-freelancerAmount') {
-    const job = state.snapshot.jobs.find(
-      (j) => j.id === String(modalContext.jobId),
+}
+
+function dialogCall(values) {
+  const id = dialog.jobId === null ? null : BigInt(dialog.jobId);
+  if (dialog.method === 'submitWork') return [[id, values.workHash]];
+  if (dialog.method === 'resolveDispute') return [[id, parseEth(values.freelancerAmount)]];
+  const deadline = BigInt(values.deliveryDeadline);
+  return [
+    [
+      values.freelancer,
+      values.arbitrator,
+      values.title.trim(),
+      deadline,
+      BigInt(values.reviewPeriod),
+    ],
+    parseEth(values.amount),
+  ];
+}
+
+modal.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (state.busy) return;
+  const values = Object.fromEntries(new FormData(event.target));
+  for (const key of Object.keys(values)) values[key] = values[key].trim();
+  if ('deliveryDeadline' in values)
+    values.deliveryDeadline = String(
+      Math.floor(new Date(values.deliveryDeadline).getTime() / 1000) || '',
     );
-    let text;
+  const errors = formErrors(values);
+  modal
+    .querySelectorAll('.field-error')
+    .forEach((el) => (el.textContent = errors[el.id.slice(6)] ?? ''));
+  modal
+    .querySelectorAll('input')
+    .forEach((el) => el.toggleAttribute('aria-invalid', Boolean(errors[el.name])));
+  if (Object.keys(errors).length) return modal.querySelector('[aria-invalid]')?.focus();
+  const error = modal.querySelector('#dialog-error');
+  const submit = modal.querySelector('[type=submit]');
+  error.textContent = 'Confirm the transaction in MetaMask.';
+  submit.disabled = true;
+  const tx = await transact(dialog.method, dialog.jobId, ...dialogCall(values));
+  submit.disabled = false;
+  if (tx.state === 'confirmed') modal.close();
+  else error.textContent = `${tx.text} Your input is kept, you can try again.`;
+});
+
+modal.addEventListener('input', (event) => {
+  const { id, value } = event.target;
+  if (id === 'form-title')
+    modal.querySelector('#hint-title').textContent = `${titleBytes(value)}/120 bytes`;
+  if (id === 'form-reviewPeriod')
+    modal.querySelector('#hint-reviewPeriod').textContent = /^\d+$/.test(value)
+      ? duration(BigInt(value))
+      : '';
+  if (id === 'form-freelancerAmount') {
+    const job = state.data.jobs.find((j) => j.id === dialog.jobId);
+    let text = 'Invalid amount.';
     try {
-      const rest = job.amount - parseEth(event.target.value);
+      const rest = job.amount - parseEth(value);
       text =
         rest >= 0n
-          ? `Client gets ${formatEth(rest)} ETH.`
-          : 'Exceeds the deposit.';
-    } catch {
-      text = 'Invalid amount.';
-    }
+          ? `Freelancer gets ${value} ETH, client gets ${formatEth(rest)} ETH.`
+          : 'The amount is larger than the deposit.';
+    } catch {}
     modal.querySelector('#hint-freelancerAmount').textContent = text;
   }
-  if (event.target.id === 'form-workHash') {
-    hashing.cancel();
-    modal.querySelector('#hash-file').value = '';
-    modal.querySelector('#hash-status').textContent = '';
-    modal.querySelector('button[type=submit]').disabled = false;
-  }
 });
+
 modal.addEventListener('change', async (event) => {
   if (event.target.id !== 'hash-file') return;
-  const input = modal.querySelector('#form-workHash'),
-    status = modal.querySelector('#hash-status'),
-    submit = modal.querySelector('button[type=submit]'),
-    error = modal.querySelector('#modal-error');
-  input.value = '';
-  error.textContent = '';
-  status.textContent = 'Hashing file...';
-  submit.disabled = true;
+  const input = modal.querySelector('#form-workHash');
+  input.value = 'Hashing...';
   try {
-    const result = await hashing.run(() => sha256File(event.target.files[0]));
-    if (!result) return;
-    input.value = result.value;
-    status.textContent = 'Hash calculated from the file.';
-  } catch (e) {
-    status.textContent = '';
-    error.textContent = e.message;
-  } finally {
-    if (!hashing.pending) submit.disabled = false;
+    input.value = await sha256File(event.target.files[0]);
+  } catch (error) {
+    input.value = '';
+    modal.querySelector('#dialog-error').textContent = error.message;
   }
 });
-function handleError(e) {
-  state.error = e.message ?? String(e);
-  render();
-  announce(state.error);
-}
+
+modal.addEventListener('close', () => {
+  dialog = null;
+});
+
+root.addEventListener('change', async (event) => {
+  if (event.target.id === 'filter') {
+    state.filter = event.target.value;
+    render();
+  }
+  if (event.target.id === 'verify-file') {
+    const job = state.data.jobs.find((j) => j.id === state.selected);
+    const result = document.querySelector('#verify-result');
+    try {
+      result.textContent =
+        (await sha256File(event.target.files[0])) === job.workHash
+          ? 'The file matches the work hash.'
+          : 'The file does not match the work hash.';
+    } catch (error) {
+      result.textContent = error.message;
+    }
+  }
+});
+
 document.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-action]');
   if (!button || button.disabled) return;
+  const { action, method, id, chain } = button.dataset;
   try {
-    switch (button.dataset.action) {
-      case 'close-modal':
-        modal.close();
-        break;
-      case 'nav':
-        state.view = button.dataset.view;
-        render();
-        break;
-      case 'select-job':
-        state.selected = button.dataset.id;
-        render();
-        if (innerWidth < 820)
-          document.querySelector('#job-detail')?.scrollIntoView();
-        break;
-      case 'create':
-        openAction('createJob');
-        break;
-      case 'job-action':
-        openAction(button.dataset.method, button.dataset.id);
-        break;
-      case 'withdraw':
-        openAction('withdraw');
-        break;
-      case 'advance':
-        demo.advance();
-        await refresh();
-        announce('Clock advanced by 8 days.');
-        break;
-      case 'reset-demo':
-        demo.reset();
-        state.role = 'client';
-        state.selected = null;
-        await refresh();
-        announce('Simulation reset.');
-        break;
-      case 'dismiss-error':
-        state.error = '';
-        render();
-        break;
+    if (action === 'connect') {
+      state.account = await connect();
+      await refresh();
     }
-  } catch (e) {
-    handleError(e);
-  }
-});
-root.addEventListener('input', (event) => {
-  if (event.target.id === 'job-search') {
-    state.query = event.target.value;
+    if (action === 'switch') await switchNetwork(Number(chain));
+    if (action === 'select') {
+      state.selected = id;
+      render();
+      if (innerWidth < 820) document.querySelector('#job-detail').scrollIntoView();
+    }
+    if (action === 'create') openDialog('createJob');
+    if (action === 'job' && ['submitWork', 'resolveDispute'].includes(method))
+      openDialog(method, id);
+    if (action === 'job' && !['submitWork', 'resolveDispute'].includes(method))
+      await transact(method, id, [BigInt(id)]);
+    if (action === 'withdraw') await transact('withdraw', null, []);
+    if (action === 'close') modal.close();
+  } catch (error) {
+    state.notice = describeError(error).text;
     render();
   }
 });
-root.addEventListener('change', async (event) => {
-  try {
-    if (event.target.id === 'state-filter') {
-      state.filter = event.target.value;
-      render();
-    }
-    if (event.target.id === 'demo-role') {
-      state.role = event.target.value;
-      demo.setAccount(state.role);
-      await refresh();
-    }
-    if (event.target.id === 'verify-file') {
-      const job = state.snapshot.jobs.find((j) => j.id === state.selected),
-        target = document.querySelector('#verify-result');
-      target.textContent = 'Hashing file...';
-      try {
-        const result = await verifying.run(() =>
-          sha256File(event.target.files[0]),
-        );
-        if (result)
-          target.textContent =
-            result.value === job.workHash.toLowerCase()
-              ? 'Matches the work hash.'
-              : 'Does not match the work hash.';
-      } catch (e) {
-        target.textContent = e.message;
-      }
-    }
-  } catch (e) {
-    handleError(e);
+
+async function start() {
+  if (!ethereum) return render();
+
+  ethereum.on('accountsChanged', (accounts) => {
+    state.account = toAccount(accounts);
+    if (modal.open) modal.close();
+    refresh();
+  });
+
+  ethereum.on('chainChanged', () => location.reload());
+  Object.assign(state, await walletState());
+  if (!NETWORKS[state.chainId]) {
+    state.problem = 'This network is not supported. Switch MetaMask to Hardhat Local or Sepolia.';
+    return render();
   }
-});
-modal.addEventListener('close', () => {
-  hashing.cancel();
-  modalContext = null;
-  const target =
-    document.getElementById(modalReturnFocusId) ||
-    document.getElementById('agreement-title') ||
-    document.getElementById('page-title');
-  modalReturnFocusId = null;
-  if (!modal.open && target && !target.disabled)
-    target.focus({
-      preventScroll: true,
-    });
-});
-await refresh();
+  render();
+  try {
+    state.contract = await openContract(state.chainId);
+  } catch (error) {
+    state.problem = error.message;
+    return render();
+  }
+  await refresh();
+  provider.on('block', refresh);
+}
+
+start();
