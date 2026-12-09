@@ -33,15 +33,15 @@ pastabos virš sutarties rodo darbo būseną po kiekvieno kvietimo. Pasibaigus d
 lėšos niekam nesiunčiamos automatiškai: kiekvienas gavėjas jas atsiima pats (2.5).
 Diagramų SVG failai generuojami komanda `python3 docs/diagrams/generate.py`.
 
-![Sukūrimas ir priėmimas – sekų diagrama](docs/diagrams/seka-1-sukurimas.svg)
+![Sukūrimas ir priėmimas – sekų diagrama](docs/diagrams/seka-1-sukurimas.svg?v=2)
 
-![Vykdymas – sekų diagrama](docs/diagrams/seka-2-vykdymas.svg)
+![Vykdymas – sekų diagrama](docs/diagrams/seka-2-vykdymas.svg?v=2)
 
-![Peržiūra – sekų diagrama](docs/diagrams/seka-3-perziura.svg)
+![Peržiūra – sekų diagrama](docs/diagrams/seka-3-perziura.svg?v=2)
 
-![Ginčas – sekų diagrama](docs/diagrams/seka-4-gincas.svg)
+![Ginčas – sekų diagrama](docs/diagrams/seka-4-gincas.svg?v=2)
 
-![Lėšų atsiėmimas – sekų diagrama](docs/diagrams/seka-5-atsiemimas.svg)
+![Lėšų atsiėmimas – sekų diagrama](docs/diagrams/seka-5-atsiemimas.svg?v=2)
 
 `withdraw` išmoka visą kvietėjo `balances` likutį iš visų jo darbų. Arbitras lėšų negauna.
 
@@ -52,7 +52,7 @@ darbo šalis gali padalyti ginčo sumą pusiau.
 
 ## 3. Būsenos
 
-![Darbo būsenų diagrama](docs/diagrams/busenos.svg)
+![Darbo būsenų diagrama](docs/diagrams/busenos.svg?v=2)
 
 `Completed`, `Cancelled` ir `Resolved` yra galutinės būsenos. Užbaigus darbą
 įmoka perkeliama iš `totalLocked` į asmeninius `balances`; iš jų lėšos atsiimamos.
