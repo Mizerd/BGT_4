@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   actionsFor,
+  addressLink,
+  shortEth,
   describeError,
   formatEth,
   parseEth,
@@ -42,6 +44,8 @@ test('ETH amounts convert exactly between text and wei', () => {
   assert.equal(parseEth('0.000000000000000001'), 1n);
   assert.equal(formatEth(1_500_000_000_000_000_000n), '1.5');
   assert.equal(formatEth(0n), '0');
+  assert.equal(shortEth(9_999_997_191_355_000_000_000n), '9999.9971');
+  assert.equal(shortEth(10_000_000_000_000_000_000_000n), '10000');
   assert.throws(() => parseEth('1,5'), /ETH amount/);
   assert.throws(() => parseEth('0.0000000000000000001'), /ETH amount/);
 });
@@ -147,6 +151,7 @@ test('errors: wallet rejection, contract errors and other failures', () => {
     state: 'rejected',
     text: 'Rejected in MetaMask.',
   });
+  assert.match(describeError(new Error('invalid account')).text, /Edit connection/);
   assert.deepEqual(describeError({ code: 'CALL_EXCEPTION', revert: { name: 'Unauthorized' } }), {
     state: 'failed',
     text: 'This account is not allowed to do this.',
@@ -158,11 +163,16 @@ test('errors: wallet rejection, contract errors and other failures', () => {
     /Edit connection/,
   );
   assert.equal(describeError(new Error('boom')).text, 'boom');
+  assert.match(
+    describeError({ code: 'TRANSACTION_REPLACED', cancelled: true }).text,
+    /cancelled in MetaMask/,
+  );
 });
 
 test('transaction links point to Sepolia Etherscan only', () => {
   assert.equal(txLink(11155111, '0xab'), 'https://sepolia.etherscan.io/tx/0xab');
   assert.equal(txLink(31337, '0xab'), '');
+  assert.equal(addressLink(11155111, '0xcd'), 'https://sepolia.etherscan.io/address/0xcd');
 });
 
 test('dates and durations', () => {

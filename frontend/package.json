@@ -1,6 +1,6 @@
 {
   "name": "trustescrow-dapp",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "TrustEscrow DApp: MetaMask, Hardhat Local and Sepolia",
@@ -8,6 +8,8 @@
     "node": ">=24"
   },
   "scripts": {
+    "setup": "npm ci && npm --prefix .. ci && npm --prefix .. run compile",
+    "local": "node tools/local.js",
     "start": "node server.js",
     "test": "node tools/run-tests.js",
     "test:gui": "node tools/gui-test.js",
