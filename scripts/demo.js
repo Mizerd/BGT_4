@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { ethers } = require("hardhat");
+const { ethers, network } = require("hardhat");
 const { idiegtiSutarti } = require("./deploy");
 
 async function patvirtintiTransakcija(pavadinimas, transakcijosUzklausa) {
@@ -55,19 +55,36 @@ async function demonstruotiImokosGrazinima(sutartis, dalyviai, pateikimoTerminas
   ));
   await patvirtintiTransakcija("Antras darbas atšauktas", sutartis.cancelJob(antroDarboId));
 
-  const darbas = await sutartis.getJob(antroDarboId);
-  assert.equal(darbas.state, 4n);
+  const antrasDarbas = await sutartis.getJob(antroDarboId);
+  assert.equal(antrasDarbas.state, 4n);
   assert.equal(await sutartis.balances(uzsakovas.address), imoka);
 
+  const trecioDarboId = await sutartis.jobCount();
+  await patvirtintiTransakcija("Trečias darbas sukurtas", sutartis.createJob(
+    vykdytojas.address, arbitras.address, "Logotipo eskizai",
+    pateikimoTerminas, perziurosLaikotarpis, { value: imoka }
+  ));
+  await patvirtintiTransakcija("Trečias darbas priimtas", sutartis.connect(vykdytojas).acceptJob(trecioDarboId));
+  await patvirtintiTransakcija("Vykdytojas grąžino įmoką", sutartis.connect(vykdytojas).refundClient(trecioDarboId));
+
+  const treciasDarbas = await sutartis.getJob(trecioDarboId);
+  assert.equal(treciasDarbas.state, 4n);
+  const laukiamaGraza = imoka * 2n;
+  assert.equal(await sutartis.balances(uzsakovas.address), laukiamaGraza);
+
   const likutisPries = await ethers.provider.getBalance(uzsakovas.address);
-  const kvitas = await patvirtintiTransakcija("Grąžinta įmoka atsiimta", sutartis.withdraw());
+  const kvitas = await patvirtintiTransakcija("Grąžintos įmokos atsiimtos", sutartis.withdraw());
   const likutisPo = await ethers.provider.getBalance(uzsakovas.address);
   const grazintaImoka = likutisPo - likutisPries + kvitas.fee;
-  assert.equal(grazintaImoka, imoka);
+  assert.equal(grazintaImoka, laukiamaGraza);
   return grazintaImoka;
 }
 
 async function vykdytiDemonstracija() {
+  if (!["hardhat", "localhost"].includes(network.name)) {
+    throw new Error("Demonstraciją galima vykdyti tik vietiniame tinkle.");
+  }
+  // Be katalogo, kad demonstracija neperrašytų diegimo failo.
   const { sutartis, paskyros } = await idiegtiSutarti();
   const [uzsakovas, vykdytojas, arbitras, pasalinis] = paskyros;
   const imoka = ethers.parseEther("0.01");
@@ -94,14 +111,18 @@ async function vykdytiDemonstracija() {
 
   console.table({
     "Užbaigta darbų": 1,
-    "Atšaukta darbų": 1,
+    "Atšaukta darbų": 2,
     "Vykdytojo atlygis (wei)": gautasAtlygis.toString(),
     "Užsakovui grąžinta įmoka (wei)": grazintaImoka.toString(),
     "Sutarties likutis (wei)": sutartiesLikutis.toString()
   });
 }
 
-vykdytiDemonstracija().catch((klaida) => {
-  console.error(`Demonstracijos klaida: ${klaida.shortMessage || klaida.message}`);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  vykdytiDemonstracija().catch((klaida) => {
+    console.error(`Demonstracijos klaida: ${klaida.shortMessage || klaida.message}`);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { vykdytiDemonstracija };

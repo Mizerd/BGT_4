@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-09T12:19:33.055Z",
+  "scope": "Contract, deployment tools and gas; no GUI or public-network test",
+  "nodeVersion": "v24.22.3",
+  "compiler": "0.8.28+commit.7893614a.Emscripten.clang",
+  "dependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "2.1.2",
+    "@nomicfoundation/hardhat-ethers": "3.1.4",
+    "chai": "4.5.0",
+    "dotenv": "16.6.1",
+    "ethers": "6.17.0",
+    "hardhat": "2.30.0",
+    "solc": "0.8.28"
+  },
+  "configSha256": "a3066b4e675c26072988a910d156080d6185352ff675caf2aa5f88551453f647",
+  "testSuite": {
+    "sha256": "8dfb7048b3649dd604a6bb222c146f914c60b6a37784ba932b2f38dbc2001947",
+    "files": [
+      "contracts/test/EscrowReceiver.sol",
+      "contracts/test/ForceEther.sol",
+      "test/accounting.test.js",
+      "test/arbitration-timeout.test.js",
+      "test/authorization.test.js",
+      "test/cancellation.test.js",
+      "test/deadlines.test.js",
+      "test/deployment-tools.test.js",
+      "test/disputes.test.js",
+      "test/forced-ether.test.js",
+      "test/helpers/escrow.js",
+      "test/inputs.test.js",
+      "test/lifecycle.test.js",
+      "test/pagination.test.js",
+      "test/permissions.test.js",
+      "test/refunds.test.js",
+      "test/security.test.js",
+      "test/storage.test.js",
+      "test/transitions.test.js"
+    ]
+  },
+  "gasScriptSha256": "3c10db5a0313ff47f2aee775d11ba3d5c60a9f9936a6d1e17db83e3d13e7cff9",
+  "gas": [
+    {
+      "functionName": "createJob",
+      "baseline": 227689,
+      "candidate": 161563,
+      "change": -66126
+    },
+    {
+      "functionName": "acceptJob",
+      "baseline": 51853,
+      "candidate": 32833,
+      "change": -19020
+    },
+    {
+      "functionName": "submitWork",
+      "baseline": 82292,
+      "candidate": 56349,
+      "change": -25943
+    },
+    {
+      "functionName": "approveWork",
+      "baseline": 85164,
+      "candidate": 83485,
+      "change": -1679
+    },
+    {
+      "functionName": "cancelJob",
+      "baseline": 102152,
+      "candidate": 83329,
+      "change": -18823
+    },
+    {
+      "functionName": "refundClient",
+      "baseline": null,
+      "candidate": 83315,
+      "change": null
+    },
+    {
+      "functionName": "refundExpiredJob",
+      "baseline": 87180,
+      "candidate": 83508,
+      "change": -3672
+    },
+    {
+      "functionName": "claimAfterDeadline",
+      "baseline": 87375,
+      "candidate": 83731,
+      "change": -3644
+    },
+    {
+      "functionName": "openDispute",
+      "baseline": 57322,
+      "candidate": 55431,
+      "change": -1891
+    },
+    {
+      "functionName": "resolveDispute",
+      "baseline": 109260,
+      "candidate": 105599,
+      "change": -3661
+    },
+    {
+      "functionName": "expireDispute",
+      "baseline": 107702,
+      "candidate": 106101,
+      "change": -1601
+    },
+    {
+      "functionName": "withdraw",
+      "baseline": 49892,
+      "candidate": 49892,
+      "change": 0
+    }
+  ],
+  "baseline": {
+    "ref": "061d110",
+    "commit": "061d110f1532ade4e0ad37c54292c1ea4df3ddbc",
+    "exitCode": 16,
+    "tests": 125,
+    "passes": 109,
+    "failures": 16,
+    "pending": 0,
+    "sourceHash": "a55395effb42abf1f33d31d5fad5c96c687b9a12f2624e077fb72e6141b95358",
+    "deploymentCheckerHash": "d50f5ce121091ce02cb43cc767ddc3fbae7f043ee4869acd43e4dabab02c7839",
+    "runtimeBytecodeSha256": "a1283c6abe3be7ae21701e871c6f6918d01d8d34481e7bd0013c6872ce60fe64",
+    "failingTests": [
+      {
+        "title": "Diegimo duomenų patikra atmeta pakeistą šaltinio maišą",
+        "file": "baseline/test/deployment-tools.test.js",
+        "message": "Missing expected rejection."
+      },
+      {
+        "title": "Diegimo duomenų išsaugojimas demonstracija neperrašo išsaugotų vietinių diegimo duomenų",
+        "file": "baseline/test/deployment-tools.test.js",
+        "message": "Command failed: git rev-parse HEAD\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n"
+      },
+      {
+        "title": "Diegimo duomenų išsaugojimas išsaugo diegimo duomenis tik nurodytame kataloge",
+        "file": "baseline/test/deployment-tools.test.js",
+        "message": "diegimas.idiegtiSutarti is not a function"
+      },
+      {
+        "title": "Diegimo duomenų išsaugojimas ne Git kopijoje versiją pažymi kaip nežinomą",
+        "file": "baseline/test/deployment-tools.test.js",
+        "message": "diegimas.gautiSaltinioDuomenis is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas leidžia vykdytojui atsisakyti dar nepriimto darbo",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas grąžina priimto darbo įmoką nelaukiant darbo termino",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas leidžia grąžinti įmoką po pateikimo ir ginčo metu",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas leidžia grąžinti įmoką ir pasibaigus terminams",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas grąžinimą gali inicijuoti tik to darbo vykdytojas",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas būsena Completed nebeleidžia grąžinti įmokos",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas būsena Cancelled nebeleidžia grąžinti įmokos",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas būsena Resolved nebeleidžia grąžinti įmokos",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas po grąžinimo arbitras ir vykdytojas nebegali perskirstyti įmokos",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Vykdytojo grąžinimas nepaliečia kito to paties vykdytojo darbo",
+        "file": "baseline/test/refunds.test.js",
+        "message": "sutartis.connect(...).refundClient is not a function"
+      },
+      {
+        "title": "Saugomų laukų ribos atmeta įmoką, viršijančią 96 bitų ribą",
+        "file": "baseline/test/storage.test.js",
+        "message": "Expected transaction to be reverted with custom error 'InvalidAmount', but it didn't revert"
+      },
+      {
+        "title": "Saugomų laukų ribos createJob užpildo 4 iš 6 darbo saugyklos lizdų",
+        "file": "baseline/test/storage.test.js",
+        "message": "expected [ true, true, true, true, true, true ] to deeply equal [ true, true, true, false, false, true ]"
+      }
+    ],
+    "settings": {
+      "compilers": [
+        {
+          "version": "0.8.28",
+          "settings": {
+            "optimizer": {
+              "enabled": true,
+              "runs": 200
+            },
+            "evmVersion": "cancun",
+            "outputSelection": {
+              "*": {
+                "*": [
+                  "abi",
+                  "evm.bytecode",
+                  "evm.deployedBytecode",
+                  "evm.methodIdentifiers",
+                  "metadata"
+                ],
+                "": [
+                  "ast"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "chainId": 31337,
+      "hardfork": "cancun",
+      "initialDate": "2026-01-01T00:00:00.000Z",
+      "blockGasLimit": 60000000,
+      "gas": 16777216,
+      "gasPrice": "auto",
+      "accounts": {
+        "initialIndex": 0,
+        "count": 20,
+        "path": "m/44'/60'/0'/0",
+        "passphrase": "",
+        "mnemonic": "test test test test test test test test test test test junk",
+        "accountsBalance": "10000000000000000000000"
+      },
+      "mining": {
+        "auto": true,
+        "interval": 0,
+        "mempool": {
+          "order": "priority"
+        }
+      }
+    }
+  },
+  "candidate": {
+    "ref": "HEAD",
+    "commit": "4f79ca46959dd75ed2547c04318ebb0b9cf32e36",
+    "exitCode": 0,
+    "tests": 125,
+    "passes": 125,
+    "failures": 0,
+    "pending": 0,
+    "sourceHash": "d6603de55cb68bd9681f85e8262842583ec0f747fe1cbfbf8902bc411083074b",
+    "deploymentCheckerHash": "72b025ba4b4038763724efc78c62c77f7c2b4d12e142a0335bcfc7e4980d8d1b",
+    "runtimeBytecodeSha256": "b2fda8870d8e14cd8056f251c2a731e5de86f80c809d5ff7b77bf7de15c10130",
+    "failingTests": [],
+    "settings": {
+      "compilers": [
+        {
+          "version": "0.8.28",
+          "settings": {
+            "optimizer": {
+              "enabled": true,
+              "runs": 200
+            },
+            "evmVersion": "cancun",
+            "outputSelection": {
+              "*": {
+                "*": [
+                  "abi",
+                  "evm.bytecode",
+                  "evm.deployedBytecode",
+                  "evm.methodIdentifiers",
+                  "metadata"
+                ],
+                "": [
+                  "ast"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "chainId": 31337,
+      "hardfork": "cancun",
+      "initialDate": "2026-01-01T00:00:00.000Z",
+      "blockGasLimit": 60000000,
+      "gas": 16777216,
+      "gasPrice": "auto",
+      "accounts": {
+        "initialIndex": 0,
+        "count": 20,
+        "path": "m/44'/60'/0'/0",
+        "passphrase": "",
+        "mnemonic": "test test test test test test test test test test test junk",
+        "accountsBalance": "10000000000000000000000"
+      },
+      "mining": {
+        "auto": true,
+        "interval": 0,
+        "mempool": {
+          "order": "priority"
+        }
+      }
+    }
+  }
+}

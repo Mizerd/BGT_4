@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="528" viewBox="0 0 1000 528" role="img" aria-label="2.5. Lėšų atsiėmimas">
+<title>2.5. Lėšų atsiėmimas</title>
+<rect x="0" y="0" width="1000" height="528" rx="14" fill="#ffffff"/>
+<defs><marker id="ah-U" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#2563eb"/></marker><marker id="ah-V" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#ea580c"/></marker><marker id="ah-A" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#7c3aed"/></marker><marker id="ah-S" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#334155"/></marker><marker id="ah-UV" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#475569"/></marker></defs>
+<text x="24.0" y="36.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="18" fill="#0f172a" text-anchor="start" font-weight="700">2.5. Lėšų atsiėmimas</text>
+<rect x="16" y="192" width="968" height="144" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="16" y="348" width="968" height="144" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<line x1="150" y1="96" x2="150" y2="510" stroke="#2563eb" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<line x1="480" y1="96" x2="480" y2="510" stroke="#334155" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<line x1="850" y1="96" x2="850" y2="510" stroke="#ea580c" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<rect x="16" y="164" width="968" height="26" fill="#ffffff"/>
+<path d="M22,193 H974 a9,9 0 0 1 9,9 V224 H22 Z" fill="#f8fafc"/><line x1="22" y1="224" x2="983" y2="224" stroke="#94a3b8" stroke-opacity="0.35"/><rect x="16" y="192" width="6" height="144" rx="3" fill="#94a3b8"/>
+<path d="M22,349 H974 a9,9 0 0 1 9,9 V380 H22 Z" fill="#f8fafc"/><line x1="22" y1="380" x2="983" y2="380" stroke="#94a3b8" stroke-opacity="0.35"/><rect x="16" y="348" width="6" height="144" rx="3" fill="#94a3b8"/>
+<rect x="92.8" y="58" width="114.3" height="38" rx="20" fill="#2563eb"/>
+<text x="150.0" y="82.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Užsakovas</text>
+<rect x="427.2" y="58" width="105.6" height="38" rx="6" fill="#334155"/>
+<text x="480.0" y="82.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Sutartis</text>
+<rect x="788.5" y="58" width="123.0" height="38" rx="20" fill="#ea580c"/>
+<text x="850.0" y="82.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Vykdytojas</text>
+<line x1="152" y1="262" x2="478" y2="262" stroke="#2563eb" stroke-width="2" marker-end="url(#ah-U)"/>
+<line x1="478" y1="312" x2="152" y2="312" stroke="#2563eb" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ah-U)"/>
+<line x1="848" y1="418" x2="482" y2="418" stroke="#ea580c" stroke-width="2" marker-end="url(#ah-V)"/>
+<line x1="482" y1="468" x2="848" y2="468" stroke="#ea580c" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ah-V)"/>
+<rect x="221.3" y="120" width="517.5" height="32" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+<text x="480.0" y="141.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13.5" fill="#1e293b" text-anchor="middle" font-weight="600">Completed, Cancelled arba Resolved – dalys įrašytos į balances</text>
+<text x="24.0" y="182.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13" fill="#64748b" text-anchor="start" font-weight="normal" font-style="italic">Kiekvienas gavėjas atsiima atskirai, kai jam skirta lėšų:</text>
+<text x="315.0" y="253.0" font-family="SFMono-Regular, Consolas, Menlo, Liberation Mono, monospace" font-size="14" fill="#2563eb" text-anchor="middle" font-weight="600" stroke="#f8fafc" stroke-width="6" stroke-linejoin="round" paint-order="stroke">withdraw</text>
+<text x="315.0" y="303.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="14" fill="#2563eb" text-anchor="middle" font-weight="600" stroke="#f8fafc" stroke-width="6" stroke-linejoin="round" paint-order="stroke">Grąžinamos lėšos</text>
+<text x="34.0" y="214.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="14" fill="#334155" text-anchor="start" font-weight="700">1. Užsakovui skirta grąža</text>
+<text x="665.0" y="409.0" font-family="SFMono-Regular, Consolas, Menlo, Liberation Mono, monospace" font-size="14" fill="#ea580c" text-anchor="middle" font-weight="600" stroke="#f8fafc" stroke-width="6" stroke-linejoin="round" paint-order="stroke">withdraw</text>
+<text x="665.0" y="459.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="14" fill="#ea580c" text-anchor="middle" font-weight="600" stroke="#f8fafc" stroke-width="6" stroke-linejoin="round" paint-order="stroke">Skirta mokėjimo dalis</text>
+<text x="34.0" y="370.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="14" fill="#334155" text-anchor="start" font-weight="700">2. Vykdytojui skirta mokėjimo dalis</text>
+</svg>
