@@ -39,6 +39,7 @@ const state = {
   problem: '',
   notice: '',
   filter: 'all',
+  showAll: false,
   selected: null,
   busy: false,
   txs: [],
@@ -50,6 +51,7 @@ const TX_TEXT = {
   rejected: 'rejected',
   failed: 'failed',
 };
+const JOB_ACTIONS = Object.keys(LABELS).filter((m) => m !== 'createJob' && m !== 'withdraw');
 let readId = 0;
 let dialog = null;
 
@@ -104,7 +106,7 @@ function renderMain() {
   );
   const selected = data.jobs.find((job) => job.id === state.selected);
   const credit = state.account
-    ? `Your credit: <strong id="credit">${formatEth(data.credit)} ETH</strong>${data.credit > 0n ? ` <button id="withdraw" data-action="withdraw" ${state.busy ? 'disabled' : ''}>Withdraw</button>` : ''} · `
+    ? `Your credit: <strong id="credit">${formatEth(data.credit)} ETH</strong>${data.credit > 0n || state.showAll ? ` <button id="withdraw" data-action="withdraw" ${state.busy ? 'disabled' : ''}>Withdraw</button>` : ''} · `
     : '';
 
   const rows = jobs
@@ -119,7 +121,7 @@ function renderMain() {
     ${state.txs[0] ? `<p id="tx-status">${txHtml(state.txs[0])}</p>` : ''}
     ${state.account ? '' : '<p class="muted">Connect MetaMask to create jobs or act on them.</p>'}
     <p id="funds">${credit}Contract: ${formatEth(data.locked)} ETH locked, ${formatEth(data.withdrawable)} ETH to withdraw · Chain time: <span id="chain-time">${date(data.now)}</span> (block ${data.block})</p>
-    <div class="toolbar"><select id="filter" aria-label="Show jobs"><option value="all">All jobs</option><option value="mine" ${state.filter === 'mine' ? 'selected' : ''}>My jobs</option></select><button id="create" class="primary" data-action="create" ${!state.account || state.busy ? 'disabled' : ''}>New job</button></div>
+    <div class="toolbar"><select id="filter" aria-label="Show jobs"><option value="all">All jobs</option><option value="mine" ${state.filter === 'mine' ? 'selected' : ''}>My jobs</option></select><label class="check"><input type="checkbox" id="show-all" ${state.showAll ? 'checked' : ''}> Show all actions</label><button id="create" class="primary" data-action="create" ${!state.account || state.busy ? 'disabled' : ''}>New job</button></div>
     <div class="split"><section class="list" aria-label="Jobs">${rows || '<p class="empty muted">No jobs.</p>'}</section><section id="job-detail" aria-label="Selected job">${selected ? renderDetail(selected) : ''}</section></div>
     ${state.txs.length ? `<h2>Transactions</h2><ul id="transactions" class="list">${state.txs.map((tx) => `<li>${txHtml(tx)}</li>`).join('')}</ul>` : ''}`;
 }
@@ -127,7 +129,9 @@ function renderMain() {
 function renderDetail(job) {
   const { now } = state.data;
   const role = roleOf(job, state.account);
-  const actions = state.account ? actionsFor(job, state.account, now) : [];
+  let actions = state.account ? actionsFor(job, state.account, now) : [];
+  if (state.account && state.showAll)
+    actions = JOB_ACTIONS.map((method) => ({ method, enabled: true }));
   const person = (r) => `<span class="mono">${job[r]}</span>${role === r ? ' (you)' : ''}`;
   const rows = [
     ['State', `<span class="badge state-${job.state}">${STATES[job.state]}</span>`],
@@ -364,6 +368,10 @@ modal.addEventListener('close', () => {
 });
 
 root.addEventListener('change', async (event) => {
+  if (event.target.id === 'show-all') {
+    state.showAll = event.target.checked;
+    render();
+  }
   if (event.target.id === 'filter') {
     state.filter = event.target.value;
     render();

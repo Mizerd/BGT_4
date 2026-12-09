@@ -424,6 +424,14 @@ async function main() {
       /Your role\s*No role/.test(await text('#job-detail')) &&
         (await page.locator('#job-detail .actions').count()) === 0,
     );
+    await page.check('#show-all');
+    await page.click('#action-approveWork');
+    await waitText('#tx-status', /Approve work #\d+: failed - /);
+    await page.uncheck('#show-all');
+    check(
+      'Show all actions lets the contract itself refuse a stranger',
+      (await badge(job5)) === 'Resolved' && !(await page.locator('#action-approveWork').count()),
+    );
     await page.selectOption('#filter', 'mine');
     const mine = await page.locator('.row').count();
     await page.selectOption('#filter', 'all');
