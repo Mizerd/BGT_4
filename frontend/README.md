@@ -1,14 +1,8 @@
 # TrustEscrow DApp
 
-TrustEscrow – decentralizuota paslaugų apmokėjimo sistema. Užsakovas perveda ETH į išmaniąją sutartį, vykdytojas priima ir atlieka darbą, o užsakovas patvirtina rezultatą. Numatytas atšaukimas, lėšų grąžinimas, terminai ir ginčų sprendimas pasitelkiant arbitrą. Sutartis tikrina dalyvių teises ir neleidžia pakartotinai atsiimti tų pačių lėšų.
-
 ## Atlikti darbai
 
-### v0.1 – išmanioji sutartis (1 studentas)
-
-Sukurta Solidity sutartis su užsakovo, vykdytojo ir arbitro rolėmis, darbų būsenomis, ETH apskaita, įvykiais ir automatiniais testais.
-
-### v0.2 – DApp (2 studentas)
+### v0.2 – DApp
 
 Sukurta naršyklės sąsaja, kurioje galima:
 
