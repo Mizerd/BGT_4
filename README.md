@@ -115,6 +115,7 @@ npm run demo:local
 | RPC / chain ID | `http://127.0.0.1:8545` / `31337` |
 | Paskyros | Mazgo paskyros 0–3 atitinka užsakovą, vykdytoją, arbitrą ir pašalinį dalyvį. |
 | Sutarties adresas ir ABI | `deploy:local` įrašo į `deployments/31337.json`, `deploy:sepolia` – į `deployments/11155111.json`. |
+| Sepolia sutartis | [`0xfC032df69A7EAAA547a002713216ac7700Aa2F60`](https://sepolia.etherscan.io/address/0xfC032df69A7EAAA547a002713216ac7700Aa2F60) (chain ID `11155111`) |
 | Atskiras ABI | `integration/TrustEscrow.abi.json`, atnaujinamas su `npm run export:abi`. |
 | Patikrinti įrankiai | Node.js 24, Hardhat 2.30.0, ethers 6.17.0, Solidity 0.8.28. |
 
@@ -211,7 +212,8 @@ neįrodo visų galimų klaidų nebuvimo.
 |---|---|
 | Rokas Smetonis, 1 studentas | Sutartis, testai, diegimo įrankiai, ABI, gas analizė, peržiūra ir techniniai aprašai. Atlikta. |
 | 2 studentas | DApp, MetaMask, sąsajos patikra ir ekranvaizdžiai. `main` šakoje dar nėra. |
-| Sepolia | Įrankiai paruošti; viešas diegimas ir DApp scenarijus dar neatlikti – [Sepolia patikra](docs/testnet.md). |
+| Sepolia diegimas | Atlikta: [`0xfC032df69A7EAAA547a002713216ac7700Aa2F60`](https://sepolia.etherscan.io/address/0xfC032df69A7EAAA547a002713216ac7700Aa2F60), [diegimo transakcija](https://sepolia.etherscan.io/tx/0x65a4e2391b2e6870ad77846f7d4e2f84734881f93e134ff69a3333bd8a236da3), kodas `c2fbb75`. |
+| Sepolia DApp scenarijus | MetaMask demonstracija dar neatlikta – [Sepolia patikra](docs/testnet.md). |
 
 Šaltiniai: VU BGT 4 užduoties formuluotė (2026),
 [Solidity](https://docs.soliditylang.org/en/v0.8.28/),

@@ -1,7 +1,30 @@
 # Sepolia diegimas
 
-**Būsena:** paruošti diegimo ir patikros įrankiai. Viešas diegimas, MetaMask
-scenarijus ir naršyklės įrodymai šiame pakete dar neatlikti.
+**Būsena:** sutartis įdiegta Sepolia tinkle ir patikrinta. Viešas DApp scenarijus
+su MetaMask ir jo įrodymai dar neatlikti.
+
+## Įdiegta sutartis
+
+| Laukas | Reikšmė |
+|---|---|
+| Tinklas / chain ID | Sepolia / `11155111` |
+| Sutarties adresas | [`0xfC032df69A7EAAA547a002713216ac7700Aa2F60`](https://sepolia.etherscan.io/address/0xfC032df69A7EAAA547a002713216ac7700Aa2F60) |
+| Diegimo transakcija | [`0x65a4e239…8a236da3`](https://sepolia.etherscan.io/tx/0x65a4e2391b2e6870ad77846f7d4e2f84734881f93e134ff69a3333bd8a236da3) |
+| Blokas | [`12302208`](https://sepolia.etherscan.io/block/12302208) |
+| Diegėjas | [`0x1D228b7428Faa35E0e06a1B087c480FEeb22B98d`](https://sepolia.etherscan.io/address/0x1D228b7428Faa35E0e06a1B087c480FEeb22B98d) |
+| Kodo versija | `c2fbb7580fbb7a4bd0c18f545fbee007988c9140`, `sourceDirty: false` |
+| Šaltinio SHA-256 | `d6603de55cb68bd9681f85e8262842583ec0f747fe1cbfbf8902bc411083074b` |
+| Vykdomo kodo `keccak256` | `0xecb267507092b94cd9e125692cd19d93bde28d2f15fa50012aa2d9df37de6028` |
+
+Adresas ir ABI sąsajai – [`deployments/11155111.json`](../deployments/11155111.json)
+(tik vieši duomenys). Patikra:
+
+- `npm run check:sepolia` patvirtino tinklą, kodą, ABI, šaltinio maišą ir diegimo kvitą.
+- Atskirai per viešą Sepolia RPC patikrinta: kvito būsena sėkminga, sukurtas tas
+  pats adresas, sutampa blokas ir jo maiša, o adresu esančio kodo `keccak256`
+  sutampa su `runtimeCodeHash` ir su `reports/reference/gas.json` matuota versija.
+- `sourceHash` sutampa su `contracts/TrustEscrow.sol` commit `c2fbb75`, ABI – su
+  `integration/TrustEscrow.abi.json`.
 
 ## 1. Paruošimas
 
