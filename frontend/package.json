@@ -12,7 +12,8 @@
     "test": "node tools/run-tests.js",
     "test:gui": "node tools/gui-test.js",
     "check": "node tools/check-syntax.js",
-    "chain": "node tools/chain.js"
+    "chain": "node tools/chain.js",
+    "test:metamask": "node tools/metamask-test.js"
   },
   "dependencies": {
     "ethers": "6.17.0"

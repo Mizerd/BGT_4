@@ -153,6 +153,10 @@ test('errors: wallet rejection, contract errors and other failures', () => {
   });
   assert.match(describeError({ revert: { name: 'Unknown' } }).text, /Unknown/);
   assert.match(describeError({ code: 'INSUFFICIENT_FUNDS' }).text, /Not enough ETH/);
+  assert.match(
+    describeError({ code: 'UNKNOWN_ERROR', error: { code: 4100 } }).text,
+    /Edit connection/,
+  );
   assert.equal(describeError(new Error('boom')).text, 'boom');
 });
 
