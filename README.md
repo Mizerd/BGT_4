@@ -184,24 +184,13 @@ sutampa su `runtimeCodeHash`. Paskyrų importas, rolės ir testai –
 | Withdraw | `withdraw` | Paskyra su kreditu |
 | Sąrašas, kreditas, likučiai | `jobCount`, `getJobs`, `balances`, `totalLocked`, `totalWithdrawable` | Skaitymas be transakcijos |
 
-Ekranvaizdžiai – [`frontend/docs/screenshots/`](frontend/docs/screenshots/):
+UI – [`frontend/docs/screenshots/`](frontend/docs/screenshots/):
 
 | Neprisijungus | Sutartis atmeta svetimą paskyrą |
 |---|---|
 | ![Neprisijungus](frontend/docs/screenshots/01-not-connected.png) | ![Sutartis atmeta](frontend/docs/screenshots/05-contract-refused.png) |
 
-## 8. Testų rezultatai
-
-Paleista 2026-12-09, Node.js 26.12.0.
-
-| Rinkinys | Komanda | Rezultatas |
-|---|---|---:|
-| Sutartis ir diegimo įrankiai (5 skyrius) | `npm test` | 127/127 |
-| DApp modelis, serveris ir įrankiai | `npm --prefix frontend test` | 46/46 |
-| DApp naršyklėje, lokalus Hardhat | `npm --prefix frontend run test:gui` | 42/42 ([DApp aprašas](frontend/README.md#testų-rezultatai)) |
-| Tikras MetaMask plėtinys | `npm --prefix frontend run test:metamask` | 11/11 ([DApp aprašas](frontend/README.md#testų-rezultatai)) |
-
-## 9. Sepolia demonstracija
+## 8. Sepolia demonstracija
 
 Sutartis [`0xfC032df69A7EAAA547a002713216ac7700Aa2F60`](https://sepolia.etherscan.io/address/0xfC032df69A7EAAA547a002713216ac7700Aa2F60)
 įdiegta iš commit `c2fbb75`. Scenarijus per DApp su trimis skirtingomis paskyromis ir
@@ -216,41 +205,3 @@ Visos šio adreso transakcijos su grafine suvestine (atnaujinama `npm --prefix f
 | 3 | `submitWork` | Vykdytojas | `WorkSubmitted` | TODO: tx maiša |
 | 4 | `approveWork` | Užsakovas | `JobCompleted` | TODO: tx maiša |
 | 5 | `withdraw` | Vykdytojas | `Withdrawal` | TODO: tx maiša |
-
-## 10. Versijos ir DI peržiūra
-
-| Žyma | Turinys |
-|---|---|
-| `v0.1` | Modelis, diagramos, sutartis, vietinis diegimas ir demonstracija (25/25 testų); DApp pradžia |
-| `v0.2` | Arbitro neveikimo taisyklė, puslapiai, diegimo patikra, ABI, gas; DApp su MetaMask. Bazinė versija prieš DI peržiūrą |
-| `v0.3` | DI peržiūros pakeitimai sutartyje ir DApp, Sepolia diegimas, galutiniai aprašai |
-
-Tuo pačiu 125 testų rinkiniu v0.2 (`061d110`) praeina 109/125, v0.3 (`4f79ca4`) –
-125/125; nepraeinantys testai atitinka tikrus elgsenos skirtumus. DApp abi versijos
-tuo pačiu GUI testu praeina 39/39, o v0.3 siunčia 23 % mažiau sutarties skaitymų.
-
-| Dalis | DI peržiūra | Palyginimas |
-|---|---|---|
-| Sutartis | [docs/review.md](docs/review.md) | [docs/validation.md](docs/validation.md) · [rezultatai](reports/reference/comparison.json) |
-| DApp | [frontend/docs/review.md](frontend/docs/review.md) | [frontend/docs/validation.md](frontend/docs/validation.md) |
-
-## 11. Ribos ir indėlis
-
-`workHash` susieja pateikimą su už grandinės saugomu rezultatu. Darbo kokybę
-vertina dalyviai. Pasibaigus terminui veiksmą turi iškviesti dalyvis.
-Arbitrui neatsakius per 7 dienas, bet kuri darbo šalis gali padalyti įmoką pusiau;
-nelyginis paskutinis wei tenka užsakovui. [Terminai ir ribos](docs/rules.md) ·
-[Sutarties patikra](docs/security.md). Testai patikrina aprašytus scenarijus, bet
-neįrodo visų galimų klaidų nebuvimo.
-
-| Dalis | Atsakomybė / būsena |
-|---|---|
-| Rokas Smetonis, 1 studentas | Sutartis, testai, diegimo įrankiai, ABI, gas analizė, peržiūra ir techniniai aprašai. Atlikta. |
-| 2 studentas | DApp (`frontend/`): MetaMask, veiksmai, skaitymas, testai, DI peržiūra ir ekranvaizdžiai. Atlikta. |
-| Sepolia diegimas | Atlikta: [diegimo transakcija](https://sepolia.etherscan.io/tx/0x65a4e2391b2e6870ad77846f7d4e2f84734881f93e134ff69a3333bd8a236da3), kodas `c2fbb75`. |
-| Sepolia DApp scenarijus | Instrukcija ir įrodymų skriptas paruošti, transakcijos dar neatliktos ([9 skyrius](#9-sepolia-demonstracija)). |
-
-Šaltiniai: VU BGT 4 užduoties formuluotė (2026),
-[Solidity](https://docs.soliditylang.org/en/v0.8.28/),
-[Hardhat 2](https://v2.hardhat.org/hardhat-runner/docs/getting-started),
-[ethers 6](https://docs.ethers.org/v6/), [MetaMask](https://docs.metamask.io/).
