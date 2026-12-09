@@ -134,7 +134,6 @@ async function idiegtiSutarti(diegimuKatalogas) {
   } else {
     console.log("Laikinas diegimas: deployments/ failai nepakeisti, sąsaja šios sutarties nenaudoja.");
   }
-  console.log("");
   return { sutartis, dalyviai, kvitas, paskyros, diegimoDuomenys };
 }
 
