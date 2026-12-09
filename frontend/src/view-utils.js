@@ -1,5 +1,7 @@
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
+export const shortAddress = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
 export function date(seconds) {

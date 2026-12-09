@@ -5,11 +5,14 @@ import path from 'node:path';
 
 const ROOT = import.meta.dirname;
 const ETHERS = path.join(ROOT, 'node_modules', 'ethers', 'dist', 'ethers.min.js');
+const FONT = path.join(ROOT, 'node_modules', '@fontsource-variable', 'dm-sans', 'files',
+  'dm-sans-latin-wght-normal.woff2');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
 const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
@@ -21,6 +24,8 @@ export function fileFor(pathname, deployments) {
     return path.join(ROOT, 'styles.css');
   if (pathname === '/vendor/ethers.js')
     return ETHERS;
+  if (pathname === '/fonts/dm-sans.woff2')
+    return FONT;
   if (/^\/src\/[a-z-]+\.js$/.test(pathname))
     return path.join(ROOT, pathname);
 

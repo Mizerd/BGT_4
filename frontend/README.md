@@ -12,6 +12,7 @@ MetaMask (`window.ethereum`), duomenys imami tiesiai iš sutarties. Palaikomi
 | Hardhat / Solidity | 2.30.0 / 0.8.28 (projekto šaknis) |
 | ethers.js | 6.17.0 |
 | MetaMask | 13.60.0, Chromium naršyklėje |
+| DM Sans šriftas (`@fontsource-variable/dm-sans`, OFL) | 5.3.1 |
 | Playwright (tik testams) | 1.65.2 |
 
 Projekto šaknyje turi būti įvykdyta `npm ci` ir `npm run compile`.
@@ -77,12 +78,16 @@ npm run chain -- advance 8d
 
 Sutartis jau įdiegta, adresas ir ABI – [`deployments/11155111.json`](../deployments/11155111.json).
 Paleisti `npm start`, paspausti **Switch to Sepolia** ir prisijungti. Paskyroms
-reikia Sepolia testinio ETH. Kiekviena transakcija rodoma su Etherscan nuoroda.
+reikia Sepolia testinio ETH. Kiekviena transakcija skiltyje *Activity* rodoma su visa
+maiša, mygtuku *Copy* ir Etherscan nuoroda; *Copy all* nukopijuoja visas maišas.
 
 ## Sąsaja
 
-- Viršuje: tinklas, aktyvi paskyra ir jos ETH balansas.
-- Darbų sąrašas, filtras *All jobs / My jobs*, pasirinkto darbo duomenys, jūsų
+- Viršuje: tinklas ir aktyvi paskyra. Po ja – kreditas TrustEscrow sutartyje
+  (*Escrow credit*), piniginės ETH balansas, mygtukai *New contract* ir *Withdraw*,
+  sutarties adresas ir grandinės laikas.
+- Skiltys *Contracts* ir *Activity*. *Contracts*: darbų sąrašas, filtras
+  *All contracts / My contracts*, pasirinkto darbo duomenys, jūsų
   rolė (*Client, Freelancer, Arbitrator, No role*) ir terminai pagal grandinės laiką.
 - Kiekvienai rolei rodomi tik jai leidžiami veiksmai. Per anksti ar per vėlai
   atliekami veiksmai išjungti, šalia nurodyta, kada jie bus galimi.
@@ -91,17 +96,19 @@ reikia Sepolia testinio ETH. Kiekviena transakcija rodoma su Etherscan nuoroda.
   paaiškinimu). Prieš siunčiant transakcija patikrinama `eth_call`, todėl
   neleidžiamas veiksmas nepasiekia MetaMask lango.
 - Paskyros keitimas atnaujina roles be perkrovimo, tinklo keitimas perkrauna puslapį.
-- Pateikto failo SHA-256 maišą galima apskaičiuoti ir vėliau palyginti naršyklėje.
+- *Deliver work* – privalomas vykdytojo žingsnis: sutartyje įrašoma pristatyto failo
+  SHA-256 maiša (failas lieka įrenginyje) ir prasideda užsakovo peržiūros laikas.
+  Užsakovas failą su maiša gali palyginti per *Check a file against the work hash*.
 - **Show all actions** parodo visus veiksmus bet kuriai paskyrai. Taip
   demonstruojama, kad teises tikrina pati sutartis: pvz. vykdytojui paspaudus
   *Approve work*, sutartis veiksmą atmeta ir rodoma jos klaida.
 
 | Mygtukas | Sutarties funkcija | Kas | Kada |
 |---|---|---|---|
-| New job | `createJob` (su įmoka) | bet kuri paskyra | – |
-| Cancel job | `cancelJob` | užsakovas | Funded |
-| Accept job | `acceptJob` | vykdytojas | Funded, iki pristatymo termino |
-| Submit work | `submitWork` | vykdytojas | InProgress, iki pristatymo termino |
+| New contract | `createJob` (su įmoka) | bet kuri paskyra | – |
+| Cancel contract | `cancelJob` | užsakovas | Funded |
+| Accept contract | `acceptJob` | vykdytojas | Funded, iki pristatymo termino |
+| Deliver work | `submitWork` | vykdytojas | InProgress, iki pristatymo termino |
 | Refund after deadline | `refundExpiredJob` | užsakovas | InProgress, po pristatymo termino |
 | Approve work | `approveWork` | užsakovas | Submitted |
 | Open dispute | `openDispute` | užsakovas ar vykdytojas | Submitted, iki peržiūros termino |
@@ -137,8 +144,8 @@ patvirtinimas ir atmetimas, paskyrų keitimas, ginčas, išmokėjimas ir Sepolia
 
 | Rinkinys | Rezultatas |
 |---|---|
-| `npm test` (modelis, serveris, įrankiai) | 20/20 |
-| `npm run test:gui` (Playwright, testinė piniginė, lokalus Hardhat) | 39/39 (v0.2 ir v0.3) |
+| `npm test` (modelis, serveris, įrankiai, simuliacija) | 41/41 |
+| `npm run test:gui` (Playwright, testinė piniginė, lokalus Hardhat) | 40/40 (naujas dizainas); 39/39 v0.2 ir v0.3 palyginime |
 | `npm run test:metamask` (tikras MetaMask 13.60.0) | 11/11 (`879d4b9`, prieš *Show all actions*) |
 | Sutarties testai projekto šaknyje (`npm test`, 1 studentas) | 125/125 |
 
@@ -169,7 +176,7 @@ praeina 39/39, o v0.3 siunčia 23 % mažiau sutarties skaitymų (`eth_call` 473 
 
 ## Šaltiniai ir indėlis
 
-Naudota: [ethers 6](https://docs.ethers.org/v6/) (pateikiama iš `node_modules`),
+Naudota: [ethers 6](https://docs.ethers.org/v6/) ir DM Sans šriftas (abu pateikiami iš `node_modules`),
 [MetaMask](https://docs.metamask.io/), [Playwright](https://playwright.dev/),
 [Hardhat 2](https://v2.hardhat.org/). Svetimo kodo neperimta; sutartis, jos ABI ir
 diegimo skriptai – 1 studento.

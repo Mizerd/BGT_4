@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createApp } from '../server.js';
+import { LABELS } from '../src/model.js';
 import { ROOT, startChain, listen } from './test-chain.js';
 
 const EXTENSION = process.env.METAMASK_EXTENSION ?? '';
@@ -86,6 +87,14 @@ async function main() {
     await button(await wallet(), answer).click();
   }
 
+  async function waitAccount(address) {
+    await dapp.waitForFunction(
+      (a) => document.querySelector('#account')?.dataset.copy.toLowerCase() === a,
+      address.toLowerCase(),
+      { timeout: 30000 },
+    );
+  }
+
   async function createJob(title, amount) {
     await dapp.click('#create');
     await dapp.fill('#form-title', title);
@@ -100,7 +109,7 @@ async function main() {
     await page.goto(`${home}#/`);
     await page.getByTestId('account-menu-icon').click();
     await page.getByText(`Account ${n}`, { exact: true }).first().click();
-    await waitText('#account', new RegExp(accounts[n - 1], 'i'));
+    await waitAccount(accounts[n - 1]);
     await waitText('#credit', /ETH/);
   }
 
@@ -167,38 +176,38 @@ async function main() {
       await dapp.waitForTimeout(1000);
     });
 
-    await step('Create job is confirmed in MetaMask and read back', async () => {
+    await step('Create contract is confirmed in MetaMask and read back', async () => {
       await createJob('Logo design', '1');
       await confirm();
-      await waitText('#tx-status', /Create job #0: confirmed in block \d+/);
+      await waitText('#tx-status', /Create contract #0: confirmed in block \d+/);
       await waitText('#job-0 .badge', /Funded/);
     });
 
     await step('Rejecting in MetaMask keeps the form', async () => {
-      await createJob('Rejected job', '0.5');
+      await createJob('Rejected contract', '0.5');
       await confirm('Cancel');
       await waitText('#dialog-error', /Rejected in MetaMask/);
-      if ((await dapp.inputValue('#form-title')) !== 'Rejected job')
+      if ((await dapp.inputValue('#form-title')) !== 'Rejected contract')
         throw new Error('Form was cleared');
       await dapp.click('[data-action=close]');
-      if (await dapp.locator('#job-1').count()) throw new Error('Job was created');
+      if (await dapp.locator('#job-1').count()) throw new Error('Contract was created');
     });
 
-    await step('Freelancer accepts and submits after an account switch', async () => {
+    await step('Freelancer accepts and delivers after an account switch', async () => {
       await useAccount(2);
       await dapp.click('#job-0');
       await waitText('#job-detail', /Your role\s*Freelancer/);
-      await act(0, 'acceptJob', 'Accept job');
+      await act(0, 'acceptJob', LABELS.acceptJob);
       await dapp.click('#action-submitWork');
       await dapp.fill('#form-workHash', '0x' + 'ab'.repeat(32));
       await dapp.click('#dialog-form [type=submit]');
       await confirm();
-      await waitText('#tx-status', /Submit work #0: confirmed/);
+      await waitText('#tx-status', new RegExp(`${LABELS.submitWork} #0: confirmed`));
     });
 
     await step('Client opens a dispute and the arbitrator resolves it', async () => {
       await useAccount(1);
-      await act(0, 'openDispute', 'Open dispute');
+      await act(0, 'openDispute', LABELS.openDispute);
       await useAccount(3);
       await dapp.click('#job-0');
       await dapp.click('#action-resolveDispute');
@@ -228,7 +237,7 @@ async function main() {
       await dapp.waitForSelector('#funds', { timeout: 60000 });
     });
 
-    await step('Switch back to Hardhat Local shows the local job again', async () => {
+    await step('Switch back to Hardhat Local shows the local contract again', async () => {
       await dapp.click('#switch-31337');
       await waitText('#network', /Hardhat Local/);
       await waitText('#job-0 .badge', /Resolved/);

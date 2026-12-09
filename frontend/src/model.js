@@ -4,7 +4,7 @@ export const ZERO_HASH = '0x' + '0'.repeat(64);
 export const STATES = [
   'Funded',
   'In progress',
-  'Submitted',
+  'Delivered',
   'Completed',
   'Cancelled',
   'Disputed',
@@ -36,11 +36,11 @@ export const NETWORKS = {
 };
 
 export const LABELS = {
-  createJob: 'Create job',
-  acceptJob: 'Accept job',
-  submitWork: 'Submit work',
+  createJob: 'Create contract',
+  acceptJob: 'Accept contract',
+  submitWork: 'Deliver work',
   approveWork: 'Approve work',
-  cancelJob: 'Cancel job',
+  cancelJob: 'Cancel contract',
   refundClient: 'Refund client',
   refundExpiredJob: 'Refund after deadline',
   claimAfterDeadline: 'Claim payment',
@@ -51,14 +51,14 @@ export const LABELS = {
 };
 
 export const ERRORS = {
-  JobNotFound: 'The job does not exist.',
+  JobNotFound: 'The contract does not exist.',
   InvalidParticipants: 'Client, freelancer and arbitrator must be three different addresses.',
   InvalidTitle: 'The title must be 1-120 bytes.',
   InvalidAmount: 'The deposit must be more than 0.',
   InvalidDeadline: 'The delivery deadline must be in the future and within 365 days.',
   InvalidReviewPeriod: 'The review period must be from 1 second to 30 days.',
   Unauthorized: 'This account is not allowed to do this.',
-  InvalidState: 'The job is not in the right state for this action.',
+  InvalidState: 'The contract is not in the right state for this action.',
   DeadlinePassed: 'The deadline for this action has passed.',
   DeadlineNotReached: 'The deadline has not been reached yet.',
   InvalidWorkHash: 'The work hash must be a non-zero 32-byte value.',
@@ -192,12 +192,12 @@ export function describeError(error) {
     };
   const name = error?.revert?.name;
   if (name)
-    return { state: 'failed', text: ERRORS[name] ?? `The contract rejected the call (${name}).` };
+    return { state: 'failed', text: ERRORS[name] ?? `TrustEscrow rejected the call (${name}).` };
   if (error?.code === 'TRANSACTION_REPLACED')
     return { state: 'failed', text: 'The transaction was cancelled in MetaMask.' };
   if (error?.code === 'INSUFFICIENT_FUNDS')
     return { state: 'failed', text: 'Not enough ETH for the amount and gas.' };
   if (error?.code === 'CALL_EXCEPTION')
-    return { state: 'failed', text: 'The contract rejected the call.' };
+    return { state: 'failed', text: 'TrustEscrow rejected the call.' };
   return { state: 'failed', text: error?.shortMessage ?? error?.message ?? String(error) };
 }

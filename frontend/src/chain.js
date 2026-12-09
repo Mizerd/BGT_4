@@ -42,7 +42,7 @@ export async function openContract(chainId) {
   const response = await fetch(`/deployments/${chainId}.json`, { cache: 'no-store' });
   if (!response.ok)
     throw new Error(
-      `deployments/${chainId}.json was not found. ${chainId === 31337 ? 'Run npm run deploy:local in the project folder.' : ''}`,
+      `Escrow not deployed on this network: deployments/${chainId}.json was not found. ${chainId === 31337 ? 'Run npm run deploy:local in the project folder.' : ''}`,
     );
   const deployment = await response.json();
   if (deployment.chainId !== chainId || !Array.isArray(deployment.abi))
@@ -50,10 +50,10 @@ export async function openContract(chainId) {
   const code = await provider.getCode(deployment.address);
   if (code === '0x')
     throw new Error(
-      `No contract at ${deployment.address} on this network. Deploy it again (npm run deploy:local) and reload.`,
+      `Escrow not deployed on this network: no TrustEscrow code at ${deployment.address}. Deploy it again (npm run deploy:local) and reload.`,
     );
   if (deployment.runtimeCodeHash && keccak256(code) !== deployment.runtimeCodeHash)
-    throw new Error('The contract code does not match the deployment file.');
+    throw new Error('The TrustEscrow code on this network does not match the deployment file.');
   return new Contract(deployment.address, deployment.abi, provider);
 }
 

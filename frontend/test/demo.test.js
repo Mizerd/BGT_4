@@ -98,7 +98,7 @@ for (const allocation of ['0', '0.75'])
     const id = await job(d, 'submitted');
     await d.transact('openDispute', id);
     d.setAccount('arbitrator');
-    d.advance(100n * 86400n);
+    d.advance(7n * 86400n);
     await d.transact('resolveDispute', id, {
       freelancerAmount: allocation,
     });

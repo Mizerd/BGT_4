@@ -18,10 +18,11 @@ async function withServer(run) {
   }
 }
 
-test('only the app files, ethers and the two deployment files are served', () => {
+test('only the app files, ethers, the font and the two deployment files are served', () => {
   assert.match(fileFor('/', '/d'), /index\.html$/);
   assert.match(fileFor('/src/app.js', '/d'), /src\/app\.js$/);
   assert.match(fileFor('/vendor/ethers.js', '/d'), /ethers\.min\.js$/);
+  assert.match(fileFor('/fonts/dm-sans.woff2', '/d'), /dm-sans-latin-wght-normal\.woff2$/);
   assert.equal(fileFor('/deployments/11155111.json', '/d'), '/d/11155111.json');
   for (const pathname of [
     '/package.json',
@@ -46,7 +47,7 @@ test('pages get a strict content security policy', () =>
     );
   }));
 
-test('deployment files and the ethers bundle are served with the right type', () =>
+test('deployment files, the ethers bundle and the font are served with the right type', () =>
   withServer(async (url) => {
     const deployment = await fetch(`${url}/deployments/31337.json`);
     assert.deepEqual(await deployment.json(), { chainId: 31337 });
@@ -54,6 +55,8 @@ test('deployment files and the ethers bundle are served with the right type', ()
     const ethers = await fetch(`${url}/vendor/ethers.js`);
     assert.match(ethers.headers.get('content-type'), /javascript/);
     assert.match(await ethers.text(), /6\.17\.0/);
+    const font = await fetch(`${url}/fonts/dm-sans.woff2`);
+    assert.equal(font.headers.get('content-type'), 'font/woff2');
   }));
 
 test('other hosts, methods and paths are refused', () =>

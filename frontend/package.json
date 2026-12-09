@@ -18,6 +18,7 @@
     "test:metamask": "node tools/metamask-test.js"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
     "ethers": "6.17.0"
   },
   "devDependencies": {
