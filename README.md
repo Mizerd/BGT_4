@@ -26,7 +26,77 @@ Lėšos skaičiuojamos sveikaisiais `wei` ir atsiimamos atskira transakcija.
 | Atšaukimas tik prieš patvirtinimą | Atšaukimas, vykdytojo grąžinimas, grąža po termino, mokėjimas nesulaukus peržiūros |
 | Terminų nėra | Darbo, peržiūros ir ginčo terminai pagal bloko laiką, neveikiančio arbitro taisyklė |
 
-## 2. Sekų diagrama
+## 2. Sekų diagramos
+
+Darbo eiga suskirstyta į keturis etapus. Kiekviena diagrama rodo vieną etapą, o
+pastabos virš sutarties rodo darbo būseną po kiekvieno kvietimo. Pasibaigus darbui
+lėšos niekam nesiunčiamos automatiškai: kiekvienas gavėjas jas atsiima pats (2.5).
+
+### 2.1. Sukūrimas ir priėmimas (`Funded`)
+
+```mermaid
+sequenceDiagram
+    actor U as Užsakovas
+    participant S as Sutartis
+    actor V as Vykdytojas
+    U->>S: createJob + ETH
+    Note over S: Funded
+    alt Užsakovas atšaukia nepriimtą darbą
+        U->>S: cancelJob
+        Note over S: Cancelled – visa įmoka užsakovui (2.5)
+    else Vykdytojas atsisako
+        V->>S: refundClient
+        Note over S: Cancelled – visa įmoka užsakovui (2.5)
+    else Vykdytojas priima iki darbo termino
+        V->>S: acceptJob
+        Note over S: InProgress – tęsiama 2.2
+    end
+```
+
+### 2.2. Vykdymas (`InProgress`)
+
+```mermaid
+sequenceDiagram
+    actor U as Užsakovas
+    participant S as Sutartis
+    actor V as Vykdytojas
+    Note over S: InProgress
+    alt Vykdytojas pateikia rezultatą iki darbo termino
+        V->>S: submitWork(workHash)
+        Note over S: Submitted – tęsiama 2.3
+    else Darbo terminas praėjo, rezultatas nepateiktas
+        U->>S: refundExpiredJob
+        Note over S: Cancelled – visa įmoka užsakovui (2.5)
+    else Vykdytojas atsisako
+        V->>S: refundClient
+        Note over S: Cancelled – visa įmoka užsakovui (2.5)
+    end
+```
+
+### 2.3. Peržiūra (`Submitted`)
+
+```mermaid
+sequenceDiagram
+    actor U as Užsakovas
+    participant S as Sutartis
+    actor V as Vykdytojas
+    Note over S: Submitted, prasideda peržiūros terminas
+    alt Užsakovas patvirtina rezultatą
+        U->>S: approveWork
+        Note over S: Completed – visa suma vykdytojui (2.5)
+    else Peržiūros terminas praėjo be atsakymo
+        V->>S: claimAfterDeadline
+        Note over S: Completed – visa suma vykdytojui (2.5)
+    else Vykdytojas atsisako
+        V->>S: refundClient
+        Note over S: Cancelled – visa įmoka užsakovui (2.5)
+    else Ginčas per peržiūros terminą (užsakovas arba vykdytojas)
+        U->>S: openDispute
+        Note over S: Disputed – tęsiama 2.4
+    end
+```
+
+### 2.4. Ginčas (`Disputed`)
 
 ```mermaid
 sequenceDiagram
@@ -34,33 +104,38 @@ sequenceDiagram
     participant S as Sutartis
     actor V as Vykdytojas
     actor A as Arbitras
-    U->>S: createJob + ETH
-    alt Darbas atšaukiamas prieš priėmimą
-        U->>S: cancelJob
-        U->>S: withdraw
-        S-->>U: Grąžinamos lėšos
-    else Vykdytojas atsisako bet kuriuo nebaigtu etapu
+    Note over S: Disputed, arbitrui skiriamos 7 dienos
+    alt Arbitras sprendžia per 7 dienas
+        A->>S: resolveDispute(freelancerAmount)
+        Note over S: Resolved – freelancerAmount vykdytojui, likutis užsakovui (2.5)
+    else Arbitras neatsako 7 dienas (kviečia užsakovas arba vykdytojas)
+        U->>S: expireDispute
+        Note over S: Resolved – suma dalijama pusiau, nelyginis wei užsakovui (2.5)
+    else Vykdytojas atsisako
         V->>S: refundClient
+        Note over S: Cancelled – visa įmoka užsakovui (2.5)
+    end
+```
+
+### 2.5. Lėšų atsiėmimas
+
+```mermaid
+sequenceDiagram
+    actor U as Užsakovas
+    participant S as Sutartis
+    actor V as Vykdytojas
+    Note over S: Completed, Cancelled arba Resolved – dalys įrašytos į balances
+    opt Užsakovui skirta grąža
         U->>S: withdraw
         S-->>U: Grąžinamos lėšos
-    else Darbas priimamas
-        V->>S: acceptJob
-        V->>S: submitWork
-        alt Rezultatas patvirtinamas
-            U->>S: approveWork
-        else Ginčas per peržiūros terminą
-            U->>S: openDispute
-            alt Arbitras sprendžia per 7 dienas
-                A->>S: resolveDispute
-            else Arbitras neatsako
-                U->>S: expireDispute
-            end
-            U->>S: withdraw, jei skirta grąža
-        end
+    end
+    opt Vykdytojui skirta mokėjimo dalis
         V->>S: withdraw
         S-->>V: Skirta mokėjimo dalis
     end
 ```
+
+`withdraw` išmoka visą kvietėjo `balances` likutį iš visų jo darbų. Arbitras lėšų negauna.
 
 Darbo priėmimo ir pateikimo terminas tikrinamas pagal bloko laiką. Paskutinė
 termino sekundė įskaičiuojama. Vykdytojas bet kuriuo nebaigtu etapu gali grąžinti
