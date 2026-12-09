@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="678" viewBox="0 0 780 678" role="img" aria-label="2.2. Vykdymas (InProgress)">
+<title>2.2. Vykdymas (InProgress)</title>
+<rect x="0" y="0" width="780" height="678" rx="14" fill="#ffffff"/>
+<defs><marker id="ah-U" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#2563eb"/></marker><marker id="ah-V" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#ea580c"/></marker><marker id="ah-A" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#7c3aed"/></marker><marker id="ah-S" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#334155"/></marker><marker id="ah-UV" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#475569"/></marker></defs>
+<text x="24.0" y="36.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="18" fill="#0f172a" text-anchor="start" font-weight="700">2.2. Vykdymas (InProgress)</text>
+<rect x="16" y="192" width="748" height="142" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="16" y="346" width="748" height="142" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<rect x="16" y="500" width="748" height="142" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<line x1="110" y1="96" x2="110" y2="660" stroke="#2563eb" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<line x1="390" y1="96" x2="390" y2="660" stroke="#334155" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<line x1="670" y1="96" x2="670" y2="660" stroke="#ea580c" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<rect x="16" y="164" width="748" height="26" fill="#ffffff"/>
+<path d="M22,193 H754 a9,9 0 0 1 9,9 V224 H22 Z" fill="#eff6ff"/><line x1="22" y1="224" x2="763" y2="224" stroke="#3b82f6" stroke-opacity="0.35"/><rect x="16" y="192" width="6" height="142" rx="3" fill="#3b82f6"/>
+<path d="M22,347 H754 a9,9 0 0 1 9,9 V378 H22 Z" fill="#fef2f2"/><line x1="22" y1="378" x2="763" y2="378" stroke="#dc2626" stroke-opacity="0.35"/><rect x="16" y="346" width="6" height="142" rx="3" fill="#dc2626"/>
+<path d="M22,501 H754 a9,9 0 0 1 9,9 V532 H22 Z" fill="#fef2f2"/><line x1="22" y1="532" x2="763" y2="532" stroke="#dc2626" stroke-opacity="0.35"/><rect x="16" y="500" width="6" height="142" rx="3" fill="#dc2626"/>
+<rect x="52.9" y="58" width="114.3" height="38" rx="20" fill="#2563eb"/>
+<text x="110.0" y="82.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Užsakovas</text>
+<rect x="337.2" y="58" width="105.6" height="38" rx="6" fill="#334155"/>
+<text x="390.0" y="82.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Sutartis</text>
+<rect x="608.5" y="58" width="123.0" height="38" rx="20" fill="#ea580c"/>
+<text x="670.0" y="82.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Vykdytojas</text>
+<line x1="668" y1="262" x2="392" y2="262" stroke="#ea580c" stroke-width="2" marker-end="url(#ah-V)"/>
+<line x1="112" y1="416" x2="388" y2="416" stroke="#2563eb" stroke-width="2" marker-end="url(#ah-U)"/>
+<line x1="668" y1="570" x2="392" y2="570" stroke="#ea580c" stroke-width="2" marker-end="url(#ah-V)"/>
+<rect x="334.9" y="120" width="110.3" height="32" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+<text x="390.0" y="141.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13.5" fill="#1e293b" text-anchor="middle" font-weight="600">InProgress</text>
+<rect x="315.3" y="286" width="149.4" height="32" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="390.0" y="307.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13.5" fill="#1e3a8a" text-anchor="middle" font-weight="600">Submitted → 2.3</text>
+<rect x="225.2" y="440" width="329.5" height="32" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+<text x="390.0" y="461.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13.5" fill="#7f1d1d" text-anchor="middle" font-weight="600">Cancelled – visa įmoka užsakovui → 2.5</text>
+<rect x="225.2" y="594" width="329.5" height="32" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+<text x="390.0" y="615.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13.5" fill="#7f1d1d" text-anchor="middle" font-weight="600">Cancelled – visa įmoka užsakovui → 2.5</text>
+<text x="24.0" y="182.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13" fill="#64748b" text-anchor="start" font-weight="normal" font-style="italic">Įvyksta tik vienas iš variantų:</text>
+<text x="530.0" y="253.0" font-family="SFMono-Regular, Consolas, Menlo, Liberation Mono, monospace" font-size="14" fill="#ea580c" text-anchor="middle" font-weight="600" stroke="#f8fafc" stroke-width="6" stroke-linejoin="round" paint-order="stroke">submitWork(workHash)</text>
+<text x="34.0" y="214.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="14" fill="#1e3a8a" text-anchor="start" font-weight="700">1. Vykdytojas pateikia rezultatą iki darbo termino</text>
+<text x="250.0" y="407.0" font-family="SFMono-Regular, Consolas, Menlo, Liberation Mono, monospace" font-size="14" fill="#2563eb" text-anchor="middle" font-weight="600" stroke="#f8fafc" stroke-width="6" stroke-linejoin="round" paint-order="stroke">refundExpiredJob</text>
+<text x="34.0" y="368.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="14" fill="#7f1d1d" text-anchor="start" font-weight="700">2. Darbo terminas praėjo, rezultatas nepateiktas</text>
+<text x="530.0" y="561.0" font-family="SFMono-Regular, Consolas, Menlo, Liberation Mono, monospace" font-size="14" fill="#ea580c" text-anchor="middle" font-weight="600" stroke="#f8fafc" stroke-width="6" stroke-linejoin="round" paint-order="stroke">refundClient</text>
+<text x="34.0" y="522.0" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="14" fill="#7f1d1d" text-anchor="start" font-weight="700">3. Vykdytojas atsisako</text>
+</svg>

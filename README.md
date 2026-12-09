@@ -31,109 +31,17 @@ Lėšos skaičiuojamos sveikaisiais `wei` ir atsiimamos atskira transakcija.
 Darbo eiga suskirstyta į keturis etapus. Kiekviena diagrama rodo vieną etapą, o
 pastabos virš sutarties rodo darbo būseną po kiekvieno kvietimo. Pasibaigus darbui
 lėšos niekam nesiunčiamos automatiškai: kiekvienas gavėjas jas atsiima pats (2.5).
+Diagramų SVG failai generuojami komanda `python3 docs/diagrams/generate.py`.
 
-### 2.1. Sukūrimas ir priėmimas (`Funded`)
+![Sukūrimas ir priėmimas – sekų diagrama](docs/diagrams/seka-1-sukurimas.svg)
 
-```mermaid
-sequenceDiagram
-    actor U as Užsakovas
-    participant S as Sutartis
-    actor V as Vykdytojas
-    U->>S: createJob + ETH
-    Note over S: Funded
-    alt Užsakovas atšaukia nepriimtą darbą
-        U->>S: cancelJob
-        Note over S: Cancelled – visa įmoka užsakovui (2.5)
-    else Vykdytojas atsisako
-        V->>S: refundClient
-        Note over S: Cancelled – visa įmoka užsakovui (2.5)
-    else Vykdytojas priima iki darbo termino
-        V->>S: acceptJob
-        Note over S: InProgress – tęsiama 2.2
-    end
-```
+![Vykdymas – sekų diagrama](docs/diagrams/seka-2-vykdymas.svg)
 
-### 2.2. Vykdymas (`InProgress`)
+![Peržiūra – sekų diagrama](docs/diagrams/seka-3-perziura.svg)
 
-```mermaid
-sequenceDiagram
-    actor U as Užsakovas
-    participant S as Sutartis
-    actor V as Vykdytojas
-    Note over S: InProgress
-    alt Vykdytojas pateikia rezultatą iki darbo termino
-        V->>S: submitWork(workHash)
-        Note over S: Submitted – tęsiama 2.3
-    else Darbo terminas praėjo, rezultatas nepateiktas
-        U->>S: refundExpiredJob
-        Note over S: Cancelled – visa įmoka užsakovui (2.5)
-    else Vykdytojas atsisako
-        V->>S: refundClient
-        Note over S: Cancelled – visa įmoka užsakovui (2.5)
-    end
-```
+![Ginčas – sekų diagrama](docs/diagrams/seka-4-gincas.svg)
 
-### 2.3. Peržiūra (`Submitted`)
-
-```mermaid
-sequenceDiagram
-    actor U as Užsakovas
-    participant S as Sutartis
-    actor V as Vykdytojas
-    Note over S: Submitted, prasideda peržiūros terminas
-    alt Užsakovas patvirtina rezultatą
-        U->>S: approveWork
-        Note over S: Completed – visa suma vykdytojui (2.5)
-    else Peržiūros terminas praėjo be atsakymo
-        V->>S: claimAfterDeadline
-        Note over S: Completed – visa suma vykdytojui (2.5)
-    else Vykdytojas atsisako
-        V->>S: refundClient
-        Note over S: Cancelled – visa įmoka užsakovui (2.5)
-    else Ginčas per peržiūros terminą (užsakovas arba vykdytojas)
-        U->>S: openDispute
-        Note over S: Disputed – tęsiama 2.4
-    end
-```
-
-### 2.4. Ginčas (`Disputed`)
-
-```mermaid
-sequenceDiagram
-    actor U as Užsakovas
-    participant S as Sutartis
-    actor V as Vykdytojas
-    actor A as Arbitras
-    Note over S: Disputed, arbitrui skiriamos 7 dienos
-    alt Arbitras sprendžia per 7 dienas
-        A->>S: resolveDispute(freelancerAmount)
-        Note over S: Resolved – freelancerAmount vykdytojui, likutis užsakovui (2.5)
-    else Arbitras neatsako 7 dienas (kviečia užsakovas arba vykdytojas)
-        U->>S: expireDispute
-        Note over S: Resolved – suma dalijama pusiau, nelyginis wei užsakovui (2.5)
-    else Vykdytojas atsisako
-        V->>S: refundClient
-        Note over S: Cancelled – visa įmoka užsakovui (2.5)
-    end
-```
-
-### 2.5. Lėšų atsiėmimas
-
-```mermaid
-sequenceDiagram
-    actor U as Užsakovas
-    participant S as Sutartis
-    actor V as Vykdytojas
-    Note over S: Completed, Cancelled arba Resolved – dalys įrašytos į balances
-    opt Užsakovui skirta grąža
-        U->>S: withdraw
-        S-->>U: Grąžinamos lėšos
-    end
-    opt Vykdytojui skirta mokėjimo dalis
-        V->>S: withdraw
-        S-->>V: Skirta mokėjimo dalis
-    end
-```
+![Lėšų atsiėmimas – sekų diagrama](docs/diagrams/seka-5-atsiemimas.svg)
 
 `withdraw` išmoka visą kvietėjo `balances` likutį iš visų jo darbų. Arbitras lėšų negauna.
 
@@ -144,22 +52,7 @@ darbo šalis gali padalyti ginčo sumą pusiau.
 
 ## 3. Būsenos
 
-```mermaid
-stateDiagram-v2
-    [*] --> Funded: createJob
-    Funded --> InProgress: acceptJob
-    Funded --> Cancelled: cancelJob / refundClient
-    InProgress --> Submitted: submitWork
-    InProgress --> Cancelled: refundExpiredJob / refundClient
-    Submitted --> Completed: approveWork / claimAfterDeadline
-    Submitted --> Disputed: openDispute
-    Submitted --> Cancelled: refundClient
-    Disputed --> Resolved: resolveDispute / expireDispute
-    Disputed --> Cancelled: refundClient
-    Completed --> [*]
-    Cancelled --> [*]
-    Resolved --> [*]
-```
+![Darbo būsenų diagrama](docs/diagrams/busenos.svg)
 
 `Completed`, `Cancelled` ir `Resolved` yra galutinės būsenos. Užbaigus darbą
 įmoka perkeliama iš `totalLocked` į asmeninius `balances`; iš jų lėšos atsiimamos.
