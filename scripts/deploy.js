@@ -27,6 +27,10 @@ function gautiSaltinioDuomenis(projektoKatalogas) {
   return { sourceCommit, sourceDirty: pakeistiFailai.length > 0, sourceHash };
 }
 
+function spausdintiEilute(pavadinimas, reiksme) {
+  console.log(`  ${pavadinimas.padEnd(20)}${reiksme}`);
+}
+
 function issaugotiDiegimoDuomenis(diegimuKatalogas, diegimoDuomenys) {
   const failoKelias = path.join(diegimuKatalogas, `${diegimoDuomenys.chainId}.json`);
   fs.mkdirSync(diegimuKatalogas, { recursive: true });
@@ -105,25 +109,32 @@ async function idiegtiSutarti(diegimuKatalogas) {
     abi
   };
 
-  console.log(`Sutarties adresas: ${sutartiesAdresas}`);
-  console.log(`Tinklo ID: ${tinkloId}, diegimo transakcijos hash: ${transakcijosHash}`);
+  const arIssaugoti = Boolean(diegimuKatalogas);
+  console.log(arIssaugoti ? "Sutarties diegimas (išsaugomas)" : "Sutarties diegimas (laikinas, demonstracijai)");
+  spausdintiEilute("Tinklas", network.name);
+  spausdintiEilute("Chain ID", tinkloId);
+  spausdintiEilute("Sutarties adresas", sutartiesAdresas);
+  spausdintiEilute("Transaction hash", transakcijosHash);
+  spausdintiEilute("Blokas", blokoNumeris);
+  spausdintiEilute("gasUsed", kvitas.gasUsed);
   if (arSepolia) {
-    console.log(`Naršyklėje: https://sepolia.etherscan.io/address/${sutartiesAdresas}`);
+    spausdintiEilute("Diegėjas", uzsakovas.address);
+    spausdintiEilute("Etherscan", `https://sepolia.etherscan.io/address/${sutartiesAdresas}`);
   } else {
-    console.table({
-      "Užsakovas": dalyviai.client,
-      "Vykdytojas": dalyviai.freelancer,
-      "Arbitras": dalyviai.arbitrator,
-      "Pašalinis": dalyviai.outsider
-    });
+    console.log("Dalyviai:");
+    spausdintiEilute("Užsakovas", dalyviai.client);
+    spausdintiEilute("Vykdytojas", dalyviai.freelancer);
+    spausdintiEilute("Arbitras", dalyviai.arbitrator);
+    spausdintiEilute("Pašalinis", dalyviai.outsider);
   }
 
-  if (diegimuKatalogas) {
+  if (arIssaugoti) {
     const failoKelias = issaugotiDiegimoDuomenis(diegimuKatalogas, diegimoDuomenys);
-    console.log(`Sutarties adresas ir ABI įrašyti į ${path.relative(PROJEKTO_KATALOGAS, failoKelias)}`);
+    console.log(`Adresas ir ABI įrašyti į ${path.relative(PROJEKTO_KATALOGAS, failoKelias)}; sąsaja naudos šią sutartį.`);
   } else {
-    console.log("Diegimo duomenys neįrašyti: deployments/ failai nepakeisti.");
+    console.log("Laikinas diegimas: deployments/ failai nepakeisti, sąsaja šios sutarties nenaudoja.");
   }
+  console.log("");
   return { sutartis, dalyviai, kvitas, paskyros, diegimoDuomenys };
 }
 
