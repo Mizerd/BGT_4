@@ -4,212 +4,275 @@ const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 
-const root = path.join(__dirname, "..");
-const modules = path.join(root, "node_modules");
-const hash = (value) => createHash("sha256").update(value).digest("hex");
+const projektoKatalogas = path.join(__dirname, "..");
+const moduliuKatalogas = path.join(projektoKatalogas, "node_modules");
+const BAZINES_VERSIJOS = ["v0.2", "V0.2-Blockchain", "origin/V0.2-Blockchain", "061d110f1532ade4e0ad37c54292c1ea4df3ddbc"];
 
-function git(args, options = {}) {
-  return execFileSync("git", args, { cwd: root, maxBuffer: 32 * 1024 * 1024, ...options });
+function gautiMaisa(turinys) {
+  return createHash("sha256").update(turinys).digest("hex");
 }
 
-function revision(ref) {
-  return git(["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`], { encoding: "utf8", stdio: "pipe" }).trim();
+function vykdytiGitKomanda(argumentai, parinktys = {}) {
+  return execFileSync("git", argumentai, { cwd: projektoKatalogas, maxBuffer: 32 * 1024 * 1024, ...parinktys });
 }
 
-function firstRevision(refs) {
-  for (const ref of refs) {
+function gautiCommitId(nuoroda) {
+  const argumentai = ["rev-parse", "--verify", "--end-of-options", `${nuoroda}^{commit}`];
+  return vykdytiGitKomanda(argumentai, { encoding: "utf8", stdio: "pipe" }).trim();
+}
+
+function rastiBazineVersija(nuorodos) {
+  for (const nuoroda of nuorodos) {
     try {
-      return { ref, commit: revision(ref) };
+      return { ref: nuoroda, commit: gautiCommitId(nuoroda) };
     } catch {
       continue;
     }
   }
-  throw new Error(`None of these revisions exist: ${refs.join(", ")}.`);
+  throw new Error(`None of these revisions exist: ${nuorodos.join(", ")}.`);
 }
 
-function snapshot(commit, directory) {
-  fs.mkdirSync(directory);
-  execFileSync("tar", ["-xf", "-", "-C", directory], {
-    input: git(["archive", "--format=tar", commit]), maxBuffer: 32 * 1024 * 1024
-  });
-  fs.symlinkSync(modules, path.join(directory, "node_modules"), "dir");
+function isskleistiVersija(commitId, katalogas) {
+  fs.mkdirSync(katalogas);
+  const archyvas = vykdytiGitKomanda(["archive", "--format=tar", commitId]);
+  execFileSync("tar", ["-xf", "-", "-C", katalogas], { input: archyvas, maxBuffer: 32 * 1024 * 1024 });
+  fs.symlinkSync(moduliuKatalogas, path.join(katalogas, "node_modules"), "dir");
 }
 
-function files(directory, relative) {
-  const full = path.join(directory, relative);
-  if (!fs.existsSync(full)) return [];
-  if (fs.lstatSync(full).isFile()) return [relative];
-  return fs.readdirSync(full).sort().flatMap(name => files(directory, path.join(relative, name)));
-}
+function surinktiFailus(katalogas, santykinisKelias) {
+  const pilnasKelias = path.join(katalogas, santykinisKelias);
+  if (!fs.existsSync(pilnasKelias)) return [];
+  if (fs.lstatSync(pilnasKelias).isFile()) return [santykinisKelias];
 
-function suite(directory) {
-  const names = [...files(directory, "test"), ...files(directory, "contracts/test")].sort();
-  const digest = createHash("sha256");
-  for (const name of names) {
-    digest.update(name.split(path.sep).join("/")).update("\0");
-    digest.update(fs.readFileSync(path.join(directory, name))).update("\0");
+  const failai = [];
+  for (const pavadinimas of fs.readdirSync(pilnasKelias).sort()) {
+    failai.push(...surinktiFailus(katalogas, path.join(santykinisKelias, pavadinimas)));
   }
-  return { sha256: digest.digest("hex"), files: names.map(name => name.split(path.sep).join("/")) };
+  return failai;
 }
 
-function readJson(directory, filename) {
-  return JSON.parse(fs.readFileSync(path.join(directory, filename), "utf8"));
+function gautiTestuRinkini(katalogas) {
+  const failai = [...surinktiFailus(katalogas, "test"), ...surinktiFailus(katalogas, "contracts/test")].sort();
+  const maisa = createHash("sha256");
+  for (const failas of failai) {
+    maisa.update(failas.split(path.sep).join("/")).update("\0");
+    maisa.update(fs.readFileSync(path.join(katalogas, failas))).update("\0");
+  }
+  return { sha256: maisa.digest("hex"), files: failai.map(failas => failas.split(path.sep).join("/")) };
 }
 
-function lockDependencies(directory) {
-  const lock = readJson(directory, "package-lock.json");
-  delete lock.version;
-  delete lock.packages[""].version;
-  return JSON.stringify(lock);
+function skaitytiJson(katalogas, failoPavadinimas) {
+  return JSON.parse(fs.readFileSync(path.join(katalogas, failoPavadinimas), "utf8"));
 }
 
-function runTests(directory, label, output) {
-  const runner = `
-    const fs = require("node:fs");
+function gautiPriklausomybes(katalogas) {
+  const uzraktas = skaitytiJson(katalogas, "package-lock.json");
+  delete uzraktas.version;
+  delete uzraktas.packages[""].version;
+  return JSON.stringify(uzraktas);
+}
+
+// Lyginami faktiški Hardhat nustatymai, ne konfigūracijos failo tekstas:
+// failai gali skirtis formatavimu ar pavadinimais, o kompiliavimas ir tinklas – ne.
+function gautiEfektyviusNustatymus(katalogas) {
+  const skaitymoKodas = `
+    const hre = require("hardhat");
+    const tinklas = hre.config.networks.hardhat;
+    console.log(JSON.stringify({
+      compilers: hre.config.solidity.compilers,
+      chainId: tinklas.chainId,
+      hardfork: tinklas.hardfork,
+      initialDate: tinklas.initialDate,
+      initialBaseFeePerGas: tinklas.initialBaseFeePerGas,
+      blockGasLimit: tinklas.blockGasLimit,
+      gas: tinklas.gas,
+      gasPrice: tinklas.gasPrice,
+      accounts: tinklas.accounts,
+      mining: tinklas.mining
+    }));
+  `;
+  const rezultatas = spawnSync(process.execPath, ["-e", skaitymoKodas], {
+    cwd: katalogas,
+    encoding: "utf8",
+    timeout: 60000,
+    env: { ...process.env, HARDHAT_NETWORK: "hardhat" }
+  });
+  if (rezultatas.error) throw rezultatas.error;
+  if (rezultatas.status !== 0) throw new Error(`Cannot read Hardhat settings.\n${rezultatas.stderr}`);
+  return JSON.parse(rezultatas.stdout.trim().split("\n").pop());
+}
+
+function vykdytiTestus(katalogas, zyme, rezultatuKatalogas) {
+  const paleidimoKodas = `
     const hre = require("hardhat");
     hre.config.mocha.reporter = "json";
     hre.config.mocha.reporterOption = { output: ".comparison-tests.json" };
-    const chain = hre.config.networks.hardhat;
-    fs.writeFileSync(".comparison-settings.json", JSON.stringify({
-      compilers: hre.config.solidity.compilers,
-      chainId: chain.chainId,
-      hardfork: chain.hardfork,
-      initialDate: chain.initialDate,
-      initialBaseFeePerGas: chain.initialBaseFeePerGas,
-      blockGasLimit: chain.blockGasLimit
-    }));
-    hre.run("test").catch(error => { console.error(error); process.exitCode = 1; });
+    hre.run("test").catch(klaida => { console.error(klaida); process.exitCode = 1; });
   `;
-  const result = spawnSync(process.execPath, ["-e", runner], {
-    cwd: directory,
+  const rezultatas = spawnSync(process.execPath, ["-e", paleidimoKodas], {
+    cwd: katalogas,
     encoding: "utf8",
-    timeout: 120000,
+    timeout: 180000,
     maxBuffer: 16 * 1024 * 1024,
     env: { ...process.env, HARDHAT_NETWORK: "hardhat", NO_COLOR: "1", FORCE_COLOR: "0" }
   });
-  const normalize = value => String(value || "").split(directory + path.sep).join(`${label}/`);
-  const transcript = `${normalize(result.stdout)}\n${normalize(result.stderr)}`;
-  fs.writeFileSync(path.join(output, `${label}-tests.txt`), transcript);
-  if (result.error) throw result.error;
-  const resultsPath = path.join(directory, ".comparison-tests.json");
-  if (!fs.existsSync(resultsPath)) throw new Error(`${label}: tests did not produce results; inspect the saved log.`);
-  const tests = JSON.parse(normalize(fs.readFileSync(resultsPath, "utf8")));
-  fs.writeFileSync(path.join(output, `${label}-tests.json`), `${JSON.stringify(tests, null, 2)}\n`);
-  const artifact = readJson(directory, "artifacts/contracts/TrustEscrow.sol/TrustEscrow.json");
+
+  // Laikino katalogo kelias pakeičiamas žyme, kad ataskaitos nepriklausytų nuo kompiuterio.
+  function sutvarkytiKelius(tekstas) {
+    return String(tekstas || "").split(katalogas + path.sep).join(`${zyme}/`);
+  }
+  const zurnalas = `${sutvarkytiKelius(rezultatas.stdout)}\n${sutvarkytiKelius(rezultatas.stderr)}`;
+  fs.writeFileSync(path.join(rezultatuKatalogas, `${zyme}-tests.txt`), zurnalas);
+  if (rezultatas.error) throw rezultatas.error;
+
+  const testuRezultatuFailas = path.join(katalogas, ".comparison-tests.json");
+  if (!fs.existsSync(testuRezultatuFailas)) {
+    throw new Error(`${zyme}: tests did not produce results; inspect the saved log.`);
+  }
+  const testai = JSON.parse(sutvarkytiKelius(fs.readFileSync(testuRezultatuFailas, "utf8")));
+  fs.writeFileSync(path.join(rezultatuKatalogas, `${zyme}-tests.json`), `${JSON.stringify(testai, null, 2)}\n`);
+
+  const sutartiesArtefaktas = skaitytiJson(katalogas, "artifacts/contracts/TrustEscrow.sol/TrustEscrow.json");
+  const vykdomasKodas = Buffer.from(sutartiesArtefaktas.deployedBytecode.slice(2), "hex");
+  const nepavykeTestai = [];
+  for (const testas of testai.failures) {
+    nepavykeTestai.push({ title: testas.fullTitle, file: testas.file, message: testas.err.message });
+  }
   return {
-    exitCode: result.status,
-    tests: tests.stats.tests,
-    passes: tests.stats.passes,
-    failures: tests.stats.failures,
-    pending: tests.stats.pending,
-    sourceHash: hash(fs.readFileSync(path.join(directory, "contracts/TrustEscrow.sol"))),
-    deploymentCheckerHash: hash(fs.readFileSync(path.join(directory, "scripts/check-deployment.js"))),
-    runtimeBytecodeSha256: hash(Buffer.from(artifact.deployedBytecode.slice(2), "hex")),
-    failingTests: tests.failures.map(test => ({ title: test.fullTitle, message: test.err.message })),
-    settings: readJson(directory, ".comparison-settings.json")
+    exitCode: rezultatas.status,
+    tests: testai.stats.tests,
+    passes: testai.stats.passes,
+    failures: testai.stats.failures,
+    pending: testai.stats.pending,
+    sourceHash: gautiMaisa(fs.readFileSync(path.join(katalogas, "contracts/TrustEscrow.sol"))),
+    deploymentCheckerHash: gautiMaisa(fs.readFileSync(path.join(katalogas, "scripts/check-deployment.js"))),
+    runtimeBytecodeSha256: gautiMaisa(vykdomasKodas),
+    failingTests: nepavykeTestai
   };
 }
 
-function runGas(directory, label, commit, output) {
-  const result = spawnSync(process.execPath, [path.join(modules, "hardhat", "internal", "cli", "cli.js"), "run", "scripts/gas.js"], {
-    cwd: directory,
+function matuotiGas(katalogas, zyme, commitId, rezultatuKatalogas) {
+  const hardhatCli = path.join(moduliuKatalogas, "hardhat", "internal", "cli", "cli.js");
+  const rezultatas = spawnSync(process.execPath, [hardhatCli, "run", "scripts/gas.js"], {
+    cwd: katalogas,
     encoding: "utf8",
     timeout: 120000,
     maxBuffer: 16 * 1024 * 1024,
-    env: { ...process.env, SOURCE_COMMIT: commit, NO_COLOR: "1", FORCE_COLOR: "0" }
+    env: { ...process.env, SOURCE_COMMIT: commitId, NO_COLOR: "1", FORCE_COLOR: "0" }
   });
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`${label}: gas analysis failed.\n${result.stderr}`);
-  const report = readJson(directory, "reports/latest/gas.json");
-  fs.writeFileSync(path.join(output, `${label}-gas.json`), `${JSON.stringify(report, null, 2)}\n`);
-  return Object.fromEntries(report.summary.map(row => [row.functionName, Number(row.gasUsed)]));
+  if (rezultatas.error) throw rezultatas.error;
+  if (rezultatas.status !== 0) throw new Error(`${zyme}: gas analysis failed.\n${rezultatas.stderr}`);
+
+  const ataskaita = skaitytiJson(katalogas, "reports/latest/gas.json");
+  fs.writeFileSync(path.join(rezultatuKatalogas, `${zyme}-gas.json`), `${JSON.stringify(ataskaita, null, 2)}\n`);
+  const gasPagalFunkcija = {};
+  for (const eilute of ataskaita.summary) {
+    gasPagalFunkcija[eilute.functionName] = Number(eilute.gasUsed);
+  }
+  return gasPagalFunkcija;
 }
 
-function main() {
-  const args = process.argv.slice(2);
-  if (args.length > 3) throw new Error("Usage: node scripts/compare-versions.js [baseline] [candidate] [output]");
-  const [baselineArg, candidateRef = "HEAD", destination = "reports/latest"] = args;
-  const baselineRefs = baselineArg ? [baselineArg] : ["v0.2", "V0.2-Blockchain", "origin/V0.2-Blockchain", "061d110f1532ade4e0ad37c54292c1ea4df3ddbc"];
-  if (!fs.existsSync(modules)) throw new Error("Run npm ci before comparing versions.");
-  const changed = git(["status", "--porcelain", "--untracked-files=all", "--", "contracts", "test", "scripts",
-    "hardhat.config.js", "package.json", "package-lock.json"], { encoding: "utf8" }).trim();
-  if (changed) throw new Error("Commit code, tests and tool changes before comparing revisions.");
-  const { ref: baselineRef, commit: baselineCommit } = firstRevision(baselineRefs);
-  const candidateCommit = revision(candidateRef);
-  const output = path.resolve(root, destination);
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "escrow-comparison-"));
-  fs.mkdirSync(output, { recursive: true });
+function palygintiVersijas() {
+  const argumentai = process.argv.slice(2);
+  if (argumentai.length > 3) {
+    throw new Error("Usage: node scripts/compare-versions.js [baseline] [candidate] [output]");
+  }
+  const [bazineNuoroda, naujaNuoroda = "HEAD", rezultatuAplankas = "reports/latest"] = argumentai;
+  const bazinesNuorodos = bazineNuoroda ? [bazineNuoroda] : BAZINES_VERSIJOS;
+  if (!fs.existsSync(moduliuKatalogas)) throw new Error("Run npm ci before comparing versions.");
+
+  const tikrinamiKeliai = ["contracts", "test", "scripts", "hardhat.config.js", "package.json", "package-lock.json"];
+  const pakeitimai = vykdytiGitKomanda(["status", "--porcelain", "--untracked-files=all", "--", ...tikrinamiKeliai],
+    { encoding: "utf8" }).trim();
+  if (pakeitimai) throw new Error("Commit code, tests and tool changes before comparing revisions.");
+
+  const { ref: ankstesnesNuoroda, commit: ankstesnisCommit } = rastiBazineVersija(bazinesNuorodos);
+  const naujasCommit = gautiCommitId(naujaNuoroda);
+  const rezultatuKatalogas = path.resolve(projektoKatalogas, rezultatuAplankas);
+  const laikinasKatalogas = fs.mkdtempSync(path.join(os.tmpdir(), "escrow-comparison-"));
+  fs.mkdirSync(rezultatuKatalogas, { recursive: true });
 
   try {
-    const baseline = path.join(temporary, "baseline");
-    const candidate = path.join(temporary, "candidate");
-    snapshot(baselineCommit, baseline);
-    snapshot(candidateCommit, candidate);
+    const ankstesneVersija = path.join(laikinasKatalogas, "baseline");
+    const naujaVersija = path.join(laikinasKatalogas, "candidate");
+    isskleistiVersija(ankstesnisCommit, ankstesneVersija);
+    isskleistiVersija(naujasCommit, naujaVersija);
 
-    const configHash = hash(fs.readFileSync(path.join(candidate, "hardhat.config.js")));
-    if (hash(fs.readFileSync(path.join(baseline, "hardhat.config.js"))) !== configHash ||
-        lockDependencies(baseline) !== lockDependencies(candidate)) {
-      throw new Error("Both versions must use the same dependency lock and Hardhat configuration.");
+    if (gautiPriklausomybes(ankstesneVersija) !== gautiPriklausomybes(naujaVersija)) {
+      throw new Error("Both versions must use the same dependency lock.");
     }
-    const dependencies = readJson(candidate, "package.json").devDependencies;
-    for (const [name, expected] of Object.entries(dependencies)) {
-      const actual = JSON.parse(fs.readFileSync(path.join(modules, name, "package.json"), "utf8")).version;
-      if (actual !== expected) throw new Error(`Installed ${name} is ${actual}; expected ${expected}. Run npm ci.`);
-    }
-
-    for (const relative of ["test", "contracts/test"]) {
-      fs.rmSync(path.join(baseline, relative), { recursive: true, force: true });
-      if (fs.existsSync(path.join(candidate, relative))) {
-        fs.cpSync(path.join(candidate, relative), path.join(baseline, relative), { recursive: true });
+    const priklausomybes = skaitytiJson(naujaVersija, "package.json").devDependencies;
+    for (const [paketas, laukiamaVersija] of Object.entries(priklausomybes)) {
+      const idiegtaVersija = skaitytiJson(path.join(moduliuKatalogas, paketas), "package.json").version;
+      if (idiegtaVersija !== laukiamaVersija) {
+        throw new Error(`Installed ${paketas} is ${idiegtaVersija}; expected ${laukiamaVersija}. Run npm ci.`);
       }
     }
-    const testSuite = suite(candidate);
-    if (suite(baseline).sha256 !== testSuite.sha256) throw new Error("The test suites differ.");
 
-    console.log(`Baseline: ${baselineRef} (${baselineCommit})`);
-    const before = runTests(baseline, "baseline", output);
-    console.log(`Candidate: ${candidateRef} (${candidateCommit})`);
-    const after = runTests(candidate, "candidate", output);
-    if (JSON.stringify(before.settings) !== JSON.stringify(after.settings)) {
+    // Abi versijos tikrinamos tuo pačiu naujos versijos testų rinkiniu.
+    for (const santykinisKelias of ["test", "contracts/test"]) {
+      fs.rmSync(path.join(ankstesneVersija, santykinisKelias), { recursive: true, force: true });
+      if (fs.existsSync(path.join(naujaVersija, santykinisKelias))) {
+        fs.cpSync(path.join(naujaVersija, santykinisKelias), path.join(ankstesneVersija, santykinisKelias), { recursive: true });
+      }
+    }
+    const testuRinkinys = gautiTestuRinkini(naujaVersija);
+    if (gautiTestuRinkini(ankstesneVersija).sha256 !== testuRinkinys.sha256) throw new Error("The test suites differ.");
+
+    const ankstesniNustatymai = gautiEfektyviusNustatymus(ankstesneVersija);
+    const naujiNustatymai = gautiEfektyviusNustatymus(naujaVersija);
+    if (JSON.stringify(ankstesniNustatymai) !== JSON.stringify(naujiNustatymai)) {
       throw new Error("The effective compiler or network settings differ.");
     }
 
-    fs.cpSync(path.join(candidate, "scripts", "gas.js"), path.join(baseline, "scripts", "gas.js"));
-    const gasBefore = runGas(baseline, "baseline", baselineCommit, output);
-    const gasAfter = runGas(candidate, "candidate", candidateCommit, output);
-    const gas = Object.keys(gasAfter).map(functionName => ({
-      functionName,
-      baseline: gasBefore[functionName] ?? null,
-      candidate: gasAfter[functionName],
-      change: gasBefore[functionName] === undefined ? null : gasAfter[functionName] - gasBefore[functionName]
-    }));
-    const report = {
+    console.log(`Baseline: ${ankstesnesNuoroda} (${ankstesnisCommit})`);
+    const ankstesniRezultatai = vykdytiTestus(ankstesneVersija, "baseline", rezultatuKatalogas);
+    console.log(`Candidate: ${naujaNuoroda} (${naujasCommit})`);
+    const naujiRezultatai = vykdytiTestus(naujaVersija, "candidate", rezultatuKatalogas);
+
+    fs.cpSync(path.join(naujaVersija, "scripts", "gas.js"), path.join(ankstesneVersija, "scripts", "gas.js"));
+    const ankstesnisGas = matuotiGas(ankstesneVersija, "baseline", ankstesnisCommit, rezultatuKatalogas);
+    const naujasGas = matuotiGas(naujaVersija, "candidate", naujasCommit, rezultatuKatalogas);
+    const gasPalyginimas = [];
+    for (const funkcija of Object.keys(naujasGas)) {
+      const pries = ankstesnisGas[funkcija];
+      gasPalyginimas.push({
+        functionName: funkcija,
+        baseline: pries === undefined ? null : pries,
+        candidate: naujasGas[funkcija],
+        change: pries === undefined ? null : naujasGas[funkcija] - pries
+      });
+    }
+
+    const ataskaita = {
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
       scope: "Contract, deployment tools and gas; no GUI or public-network test",
       nodeVersion: process.version,
       compiler: require("solc").version(),
-      dependencies,
-      configSha256: configHash,
-      testSuite,
-      gasScriptSha256: hash(fs.readFileSync(path.join(candidate, "scripts", "gas.js"))),
-      gas,
-      baseline: { ref: baselineRef, commit: baselineCommit, ...before },
-      candidate: { ref: candidateRef, commit: candidateCommit, ...after }
+      dependencies: priklausomybes,
+      configSha256: gautiMaisa(fs.readFileSync(path.join(naujaVersija, "hardhat.config.js"))),
+      testSuite: testuRinkinys,
+      gasScriptSha256: gautiMaisa(fs.readFileSync(path.join(naujaVersija, "scripts", "gas.js"))),
+      gas: gasPalyginimas,
+      baseline: { ref: ankstesnesNuoroda, commit: ankstesnisCommit, ...ankstesniRezultatai, settings: ankstesniNustatymai },
+      candidate: { ref: naujaNuoroda, commit: naujasCommit, ...naujiRezultatai, settings: naujiNustatymai }
     };
-    fs.writeFileSync(path.join(output, "comparison.json"), `${JSON.stringify(report, null, 2)}\n`);
+    fs.writeFileSync(path.join(rezultatuKatalogas, "comparison.json"), `${JSON.stringify(ataskaita, null, 2)}\n`);
+
     console.table([
-      { version: baselineRef, passes: before.passes, failures: before.failures, pending: before.pending },
-      { version: candidateRef, passes: after.passes, failures: after.failures, pending: after.pending }
+      { version: ankstesnesNuoroda, passes: ankstesniRezultatai.passes, failures: ankstesniRezultatai.failures, pending: ankstesniRezultatai.pending },
+      { version: naujaNuoroda, passes: naujiRezultatai.passes, failures: naujiRezultatai.failures, pending: naujiRezultatai.pending }
     ]);
-    console.table(gas);
-    console.log(`Comparison saved to ${path.relative(root, output)}/comparison.json.`);
-    if (after.exitCode !== 0 || after.failures !== 0 || after.pending !== 0 || after.tests === 0) {
-      throw new Error("The candidate version did not pass the complete suite.");
-    }
+    console.table(gasPalyginimas);
+    console.log(`Comparison saved to ${path.relative(projektoKatalogas, rezultatuKatalogas)}/comparison.json.`);
+
+    const naujaVersijaPraejo = naujiRezultatai.exitCode === 0 && naujiRezultatai.failures === 0 &&
+      naujiRezultatai.pending === 0 && naujiRezultatai.tests > 0;
+    if (!naujaVersijaPraejo) throw new Error("The candidate version did not pass the complete suite.");
   } finally {
-    fs.rmSync(temporary, { recursive: true, force: true });
+    fs.rmSync(laikinasKatalogas, { recursive: true, force: true });
   }
 }
 
-main();
+palygintiVersijas();
