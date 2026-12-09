@@ -68,7 +68,8 @@ def sequence(fname, title, cols, steps, width):
         nonlocal y
         for st in items:
             if st[0] == "msg":
-                ay = y + 34
+                extra = 18 * max(m["label"].count("\n") for m in st[1])
+                ay = y + 34 + extra
                 for m in st[1]:
                     frm, to, lab = m["from"], m["to"], m["label"]
                     x1, x2 = cols[frm], cols[to]
@@ -80,9 +81,10 @@ def sequence(fname, title, cols, steps, width):
                         f'<line x1="{x1 + d * 2}" y1="{ay}" x2="{x2 - d * 2}" y2="{ay}" stroke="{col}" '
                         f'stroke-width="2"{dash} marker-end="url(#ah-{key})"/>')
                     cx = m.get("cx", (x1 + x2) / 2)
-                    labels.append(text(cx, ay - 9, lab, 14, col, weight="600",
-                                       mono=not m.get("ret"), halo=bg))
-                y += 50
+                    for k, line in enumerate(reversed(lab.split("\n"))):
+                        labels.append(text(cx, ay - 9 - 18 * k, line, 14, col, weight="600",
+                                           mono=not m.get("ret"), halo=bg))
+                y += 50 + extra
             elif st[0] == "note":
                 _, s, kind = st
                 fill, border, tcol = KIND[kind]
@@ -139,7 +141,7 @@ def M(frm, to, label, **kw):
 
 
 ONE = "Įvyksta tik vienas iš variantų:"
-std = {"U": 110, "S": 390, "V": 670}
+std = {"U": 150, "S": 480, "V": 850}
 
 sequence("seka-1-sukurimas.svg", "2.1. Sukūrimas ir priėmimas (Funded)", std, [
     ("msg", [M("U", "S", "createJob + ETH")]),
@@ -155,7 +157,7 @@ sequence("seka-1-sukurimas.svg", "2.1. Sukūrimas ir priėmimas (Funded)", std, 
             ("msg", [M("V", "S", "acceptJob")]),
             ("note", "InProgress → 2.2", "next")]),
     ]),
-], 780)
+], 1000)
 
 sequence("seka-2-vykdymas.svg", "2.2. Vykdymas (InProgress)", std, [
     ("note", "InProgress", "state"),
@@ -170,7 +172,7 @@ sequence("seka-2-vykdymas.svg", "2.2. Vykdymas (InProgress)", std, [
             ("msg", [M("V", "S", "refundClient")]),
             ("note", "Cancelled – visa įmoka užsakovui → 2.5", "cancel")]),
     ]),
-], 780)
+], 1000)
 
 sequence("seka-3-perziura.svg", "2.3. Peržiūra (Submitted)", std, [
     ("note", "Submitted – prasideda peržiūros terminas", "state"),
@@ -188,23 +190,23 @@ sequence("seka-3-perziura.svg", "2.3. Peržiūra (Submitted)", std, [
             ("msg", [M("U", "S", "openDispute"), M("V", "S", "openDispute")]),
             ("note", "Disputed → 2.4", "next")]),
     ]),
-], 780)
+], 1000)
 
-disp = {"U": 110, "S": 390, "A": 730, "V": 970}
+disp = {"U": 150, "S": 480, "A": 690, "V": 850}
 sequence("seka-4-gincas.svg", "2.4. Ginčas (Disputed)", disp, [
     ("note", "Disputed – arbitrui skiriamos 7 dienos", "state"),
     ("group", ONE, [
         ("Arbitras sprendžia per 7 dienas", "resolve", [
-            ("msg", [M("A", "S", "resolveDispute(freelancerAmount)")]),
+            ("msg", [M("A", "S", "resolveDispute\n(freelancerAmount)")]),
             ("note", "Resolved – freelancerAmount vykdytojui, likutis užsakovui → 2.5", "resolve")]),
         ("Arbitras neatsako 7 dienas (kviečia bet kuri šalis)", "resolve", [
-            ("msg", [M("U", "S", "expireDispute"), M("V", "S", "expireDispute", cx=850)]),
+            ("msg", [M("U", "S", "expireDispute"), M("V", "S", "expireDispute", cx=770)]),
             ("note", "Resolved – suma pusiau, nelyginis wei užsakovui → 2.5", "resolve")]),
         ("Vykdytojas atsisako", "cancel", [
-            ("msg", [M("V", "S", "refundClient", cx=850)]),
+            ("msg", [M("V", "S", "refundClient", cx=770)]),
             ("note", "Cancelled – visa įmoka užsakovui → 2.5", "cancel")]),
     ]),
-], 1080)
+], 1000)
 
 sequence("seka-5-atsiemimas.svg", "2.5. Lėšų atsiėmimas", std, [
     ("note", "Completed, Cancelled arba Resolved – dalys įrašytos į balances", "state"),
@@ -216,7 +218,7 @@ sequence("seka-5-atsiemimas.svg", "2.5. Lėšų atsiėmimas", std, [
             ("msg", [M("V", "S", "withdraw")]),
             ("msg", [M("S", "V", "Skirta mokėjimo dalis", ret=True)])]),
     ]),
-], 780)
+], 1000)
 
 
 # ---------------------------------------------------------------- state diagram
