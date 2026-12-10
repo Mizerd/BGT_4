@@ -21,7 +21,7 @@ Darbui pristatyti naudojama failo SHA-256 maiša (ji patvirtina failo atitikimą
 | Ginčas / sprendimas | `openDispute` / `resolveDispute` / `expireDispute` |
 | Atsiimti lėšas | `claimAfterDeadline` / `withdraw` |
 
-### v0.3 – DI peržiūra ir patobulinimai (2 studentas)
+### v0.3 – DI peržiūra ir patobulinimai
 
 Naudotas Claude Code (Claude Opus 5.5). Pagerintas sutarties nuskaitymas ir MetaMask transakcijų apdorojimas, pridėtos patogesnės nuorodos bei paleidimas viena komanda. Lyginant su v0.2, abu variantai praėjo 39/39 tuos pačius GUI testus, o `eth_call` užklausų sumažėjo 23 % (473 → 363). [DI peržiūra](docs/review.md) · [Palyginimas](docs/validation.md).
 
